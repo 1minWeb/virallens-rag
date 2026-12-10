@@ -8,7 +8,11 @@ const FINAL_K = 6;
 // cosine below this for the TOP chunk => nothing relevant => refuse.
 // The mock provider's bag-of-words cosine lives on a lower scale than OpenAI's
 // dense embeddings, so it gets a lower floor (it's a dev/CI path, not answer-grade).
-const ABS_FLOOR = aiProviderName === 'mock' ? 0.12 : 0.3;
+// Tunable per provider via env for precision/recall sweeps.
+const ABS_FLOOR =
+  aiProviderName === 'mock'
+    ? parseFloat(process.env.MOCK_ABS_FLOOR ?? '0.12')
+    : parseFloat(process.env.ABS_FLOOR ?? '0.3');
 const REL_FLOOR = 0.5; // drop chunks scoring < 0.5 * top cosine
 const RRF_K = 60;
 
@@ -32,16 +36,51 @@ function normalize(v: number[]): number[] {
   return v.map((x) => x / n);
 }
 
+export interface ConversationTurn {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+const STOP = new Set(
+  ('the a an of to in on for and or is are was were be been what which who whom how do does did ' +
+    'this that these those my your our their it its as at by with from about into over than then ' +
+    'can could should would will shall may might must not no yes i you we they he she them us me ' +
+    'best better good vs versus compare comparison summarize summary tell give show list please').split(/\s+/),
+);
+
+function contentWords(s: string): string[] {
+  return (s.toLowerCase().match(/[a-z0-9][a-z0-9+#.]{2,}/g) ?? []).filter((w) => !STOP.has(w));
+}
+
+/**
+ * Rewrite a follow-up into a standalone retrieval query (AI-20). A short/low-content
+ * question like "which is best" carries almost no retrievable signal on its own, so we
+ * fold in the content words of the most recent prior turn — crucially the previous
+ * ANSWER, which names the entities under discussion — before retrieval. The LLM still
+ * answers the ORIGINAL question; only the retrieval query is augmented.
+ */
+export function buildRetrievalQuery(question: string, history: ConversationTurn[]): string {
+  const cw = contentWords(question);
+  if (cw.length >= 4 || history.length === 0) return question;
+  const recent = [...history].reverse();
+  const prevUser = recent.find((m) => m.role === 'user');
+  const prevAnswer = recent.find((m) => m.role === 'assistant');
+  const extra = contentWords(`${prevAnswer?.content ?? ''} ${prevUser?.content ?? ''}`)
+    .slice(0, 40)
+    .join(' ');
+  return extra ? `${question} ${extra}` : question;
+}
+
 /** Hybrid retrieve: vector + keyword, Reciprocal-Rank-Fusion, floor gate. */
 async function retrieve(
   userId: string,
-  question: string,
+  retrievalQuery: string,
 ): Promise<{ chunks: RetrievedChunk[]; relevant: boolean }> {
-  const [qEmbRaw] = await ai.embed([question]);
+  const [qEmbRaw] = await ai.embed([retrievalQuery]);
   const qEmb = normalize(qEmbRaw);
 
   const vector = chunkRepo.searchVector(userId, qEmb, VECTOR_POOL);
-  const keyword = chunkRepo.searchKeyword(userId, question, KEYWORD_POOL);
+  const keyword = chunkRepo.searchKeyword(userId, retrievalQuery, KEYWORD_POOL);
 
   const cosineById = new Map(vector.map((c) => [c.id, c.score]));
   const topCosine = vector.length ? vector[0].score : 0;
@@ -97,8 +136,14 @@ function normText(s: string): string {
 }
 
 /** Main entry: returns a validated, grounded answer (or a refusal). */
-export async function answerQuestion(userId: string, question: string): Promise<Answer> {
-  const { chunks, relevant } = await retrieve(userId, question);
+export async function answerQuestion(
+  userId: string,
+  question: string,
+  history: ConversationTurn[] = [],
+): Promise<Answer> {
+  // Follow-up rewriting (AI-20): a short question retrieves on the conversation context.
+  const retrievalQuery = buildRetrievalQuery(question, history);
+  const { chunks, relevant } = await retrieve(userId, retrievalQuery);
   if (!relevant) return { answered: false, answer: REFUSAL, citations: [] };
 
   const docs = documentRepo.listForUser(userId);

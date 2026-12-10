@@ -57,6 +57,20 @@ async function main() {
     rows.forEach((r) => doc.text(r.join('    |    ')));
   });
 
+  // vendor_comparison: a comparison report WITH an explicit recommendation, so the
+  // "which is best / what do you recommend" scenario is grounded and answerable.
+  await makePdf('vendor_comparison.pdf', (doc) => {
+    doc.fontSize(16).text('Offensive Security Platform Evaluation: Antigen vs Aikido');
+    doc.moveDown().fontSize(11);
+    doc.text('1. Overview. This report compares Antigen and Aikido for continuous offensive security.');
+    doc.moveDown();
+    doc.text('2. Antigen. Antigen performs nightly AI exploit-chaining against the live attack surface, provides proof-of-exploit per finding, bundles a monthly human red team, and verifies fixes by re-exploitation. List price is $4,000 per month.');
+    doc.moveDown();
+    doc.text('3. Aikido. Aikido is a broad AppSec posture platform covering SAST, SCA, secrets, and cloud misconfiguration. It does not perform autonomous exploitation. List price is $1,200 per month.');
+    doc.addPage().fontSize(11);
+    doc.text('4. Recommendation. For teams whose priority is proof-driven offensive testing, Antigen is the better choice because it validates real exploitability rather than flagging theoretical issues. Aikido is the better choice for broad, low-cost posture coverage. Overall, we recommend Antigen as the best fit for this use case.');
+  });
+
   console.log('Fixtures written to', outDir);
 }
 

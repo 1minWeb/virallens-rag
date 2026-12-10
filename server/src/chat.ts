@@ -40,11 +40,16 @@ chatRouter.post('/', async (req: AuthedRequest, res: Response) => {
   req.on('close', () => { aborted = true; });
 
   try {
+    // Prior turns (before this question) give follow-ups their retrieval context (AI-20).
+    const history = messageRepo
+      .listForConversation(userId, conv.id)
+      .slice(-6)
+      .map((m) => ({ role: m.role, content: m.content }));
     // Persist the user's question immediately.
     messageRepo.add(userId, conv.id, 'user', question, true, []);
     send({ type: 'meta', conversationId: conv.id, conversationTitle: conv.title });
 
-    const result = await answerQuestion(userId, question);
+    const result = await answerQuestion(userId, question, history);
 
     // Persist the assistant message (full text) so history is complete even if the
     // client stops mid-stream.
