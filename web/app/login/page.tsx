@@ -27,25 +27,31 @@ export default function AuthPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-6">
-      <div className="w-full max-w-sm">
-        <div className="mb-8 text-center">
-          <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-accent text-white shadow-sm">
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden p-6">
+      {/* ambient aurora */}
+      <div aria-hidden className="pointer-events-none absolute -top-40 left-1/2 h-[42rem] w-[42rem] -translate-x-1/2 rounded-full bg-accent/20 blur-[120px]" />
+      <div aria-hidden className="pointer-events-none absolute -bottom-52 right-10 h-[32rem] w-[32rem] rounded-full bg-accent-2/20 blur-[120px]" />
+
+      <div className="relative w-full max-w-[400px] animate-scale-in">
+        <div className="mb-9 text-center">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-grad text-white shadow-[0_8px_24px_-6px_rgb(var(--accent)/0.7)] ring-1 ring-white/20">
             <LensMark />
           </div>
-          <h1 className="text-xl font-semibold tracking-tight">Lens</h1>
-          <p className="mt-1 text-sm text-ink/55">Chat with your documents — with a source for every answer.</p>
+          <h1 className="font-display text-display font-bold tracking-tightest">Lens</h1>
+          <p className="mx-auto mt-1.5 max-w-[20rem] text-13 leading-relaxed text-muted">
+            Chat with your documents — with a <span className="text-ink/80">source for every answer.</span>
+          </p>
         </div>
 
-        <form onSubmit={submit} className="rounded-2xl border border-black/[0.07] bg-white p-6 shadow-sm">
-          <div className="mb-5 flex rounded-lg bg-canvas p-1 text-sm font-medium">
+        <form onSubmit={submit} className="card rounded-2xl p-6 shadow-lift">
+          <div className="mb-6 grid grid-cols-2 gap-1 rounded-xl bg-canvas/80 p-1 text-13 font-medium ring-1 ring-line/5">
             {(['login', 'signup'] as const).map((m) => (
               <button
                 key={m}
                 type="button"
                 onClick={() => { setMode(m); setError(''); }}
-                className={`flex-1 rounded-md px-3 py-1.5 transition ${
-                  mode === m ? 'bg-white text-ink shadow-sm' : 'text-ink/50 hover:text-ink/70'
+                className={`rounded-lg px-3 py-2 transition ${
+                  mode === m ? 'bg-surface text-ink shadow-card' : 'text-muted hover:text-ink'
                 }`}
               >
                 {m === 'login' ? 'Sign in' : 'Create account'}
@@ -53,31 +59,39 @@ export default function AuthPage() {
             ))}
           </div>
 
-          <label className="mb-1 block text-xs font-medium text-ink/60">Email</label>
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted">Email</label>
           <input
             type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
             placeholder="you@company.com"
-            className="mb-4 w-full rounded-lg border border-black/10 bg-white px-3 py-2 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
+            className="ring-focus mb-4 w-full rounded-xl border border-line/10 bg-canvas/50 px-3.5 py-2.5 text-base outline-none transition placeholder:text-muted/60"
           />
-          <label className="mb-1 block text-xs font-medium text-ink/60">Password</label>
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted">Password</label>
           <input
             type="password" required value={password} onChange={(e) => setPassword(e.target.value)}
             placeholder={mode === 'signup' ? 'At least 8 characters' : '••••••••'}
-            className="mb-4 w-full rounded-lg border border-black/10 bg-white px-3 py-2 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
+            className="ring-focus mb-5 w-full rounded-xl border border-line/10 bg-canvas/50 px-3.5 py-2.5 text-base outline-none transition placeholder:text-muted/60"
           />
 
-          {error && <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">{error}</p>}
+          {error && (
+            <p className="mb-4 flex items-center gap-2 rounded-xl bg-danger-soft px-3 py-2.5 text-sm text-danger ring-1 ring-danger/20">
+              <span>⚠</span>{error}
+            </p>
+          )}
 
-          <button
-            disabled={busy}
-            className="w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white transition hover:bg-accent/90 disabled:opacity-60"
-          >
-            {busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}
+          <button disabled={busy} className="btn-primary flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-base font-semibold">
+            {busy ? (
+              <><span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> Please wait…</>
+            ) : (
+              <>{mode === 'login' ? 'Sign in' : 'Create account'}
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              </>
+            )}
           </button>
         </form>
 
-        <p className="mt-4 text-center text-xs text-ink/45">
-          🔒 Your documents are private to you. No one else can see them, or anything taken from them.
+        <p className="mx-auto mt-5 flex max-w-[22rem] items-center justify-center gap-1.5 text-center text-xs leading-relaxed text-muted">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+          Private to you. Answers never leave your documents.
         </p>
       </div>
     </main>
@@ -86,9 +100,8 @@ export default function AuthPage() {
 
 function LensMark() {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-      <circle cx="10.5" cy="10.5" r="6.5" />
-      <path d="M15.5 15.5 L21 21" />
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 L21 21" />
     </svg>
   );
 }

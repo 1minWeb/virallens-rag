@@ -5,30 +5,65 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Calm, confident palette: near-black ink on warm-neutral canvas, one indigo accent.
-        ink: '#14161a',
-        canvas: '#f7f7f5',
+        // Theme-aware tokens (CSS vars in globals.css drive light/dark).
+        ink: 'rgb(var(--ink) / <alpha-value>)',
+        muted: 'rgb(var(--muted) / <alpha-value>)',
+        canvas: 'rgb(var(--canvas) / <alpha-value>)',
+        surface: 'rgb(var(--surface) / <alpha-value>)',
+        elevated: 'rgb(var(--elevated) / <alpha-value>)',
+        line: 'rgb(var(--line) / <alpha-value>)',
         accent: {
-          DEFAULT: '#4f46e5',
-          soft: '#eef2ff',
+          DEFAULT: 'rgb(var(--accent) / <alpha-value>)',
+          2: 'rgb(var(--accent-2) / <alpha-value>)',
+          soft: 'rgb(var(--accent-soft) / <alpha-value>)',
+          ink: 'rgb(var(--accent-ink) / <alpha-value>)',
         },
+        danger: { DEFAULT: 'rgb(var(--danger) / <alpha-value>)', soft: 'rgb(var(--danger-soft) / <alpha-value>)' },
+        warn: { DEFAULT: 'rgb(var(--warn) / <alpha-value>)', soft: 'rgb(var(--warn-soft) / <alpha-value>)', ink: 'rgb(var(--warn-ink) / <alpha-value>)' },
       },
+      // One intentional type scale (sizes + baked line-heights) — no more one-offs.
+      fontSize: {
+        '2xs': ['10.5px', '1.45'],
+        xs: ['11.5px', '1.5'],
+        sm: ['12.5px', '1.5'],
+        '13': ['13px', '1.55'],
+        base: ['14px', '1.6'],
+        md: ['15px', '1.5'],
+        lg: ['18px', '1.35'],
+        xl: ['22px', '1.25'],
+        display: ['26px', '1.12'],
+      },
+      // One radius ladder.
+      borderRadius: { lg: '12px', xl: '16px', '2xl': '20px' },
       fontFamily: {
         sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['"Space Grotesk"', 'Inter', 'ui-sans-serif', 'sans-serif'],
+      },
+      letterSpacing: { tightest: '-0.03em' },
+      boxShadow: {
+        card: '0 1px 2px rgb(var(--shadow) / 0.04), 0 4px 12px rgb(var(--shadow) / 0.06), inset 0 1px 0 rgb(var(--elev-top) / var(--elev-alpha))',
+        lift: '0 2px 4px rgb(var(--shadow) / 0.05), 0 14px 36px -8px rgb(var(--shadow) / 0.16), inset 0 1px 0 rgb(var(--elev-top) / var(--elev-alpha))',
+        glow: '0 0 0 1px rgb(var(--accent) / 0.35), 0 8px 24px -6px rgb(var(--accent) / 0.45)',
+        inset: 'inset 0 1px 0 0 rgb(255 255 255 / 0.06)',
+      },
+      backgroundImage: {
+        'accent-grad': 'linear-gradient(135deg, rgb(var(--accent)) 0%, rgb(var(--accent-2)) 100%)',
       },
       keyframes: {
-        'pulse-highlight': {
-          '0%': { backgroundColor: 'rgba(79,70,229,0.28)' },
-          '100%': { backgroundColor: 'rgba(79,70,229,0.08)' },
-        },
-        'fade-up': {
-          '0%': { opacity: '0', transform: 'translateY(4px)' },
-          '100%': { opacity: '1', transform: 'translateY(0)' },
-        },
+        'fade-up': { '0%': { opacity: '0', transform: 'translateY(6px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } },
+        'scale-in': { '0%': { opacity: '0', transform: 'scale(0.97)' }, '100%': { opacity: '1', transform: 'scale(1)' } },
+        shimmer: { '100%': { transform: 'translateX(100%)' } },
+        'pulse-ring': { '0%': { boxShadow: '0 0 0 0 rgb(var(--accent) / 0.5)' }, '100%': { boxShadow: '0 0 0 10px rgb(var(--accent) / 0)' } },
+        float: { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-5px)' } },
+        'cite-flash': { '0%': { backgroundColor: 'rgb(var(--accent) / 0.45)' }, '100%': { backgroundColor: 'rgb(var(--accent) / 0.14)' } },
       },
       animation: {
-        'pulse-highlight': 'pulse-highlight 1.1s ease-out forwards',
-        'fade-up': 'fade-up 0.25s ease-out',
+        'fade-up': 'fade-up 0.3s cubic-bezier(0.22,1,0.36,1)',
+        'scale-in': 'scale-in 0.22s cubic-bezier(0.22,1,0.36,1)',
+        shimmer: 'shimmer 1.6s infinite',
+        'pulse-ring': 'pulse-ring 1.5s ease-out infinite',
+        float: 'float 6s ease-in-out infinite',
+        'cite-flash': 'cite-flash 1.4s ease-out forwards',
       },
     },
   },

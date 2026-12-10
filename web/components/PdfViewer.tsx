@@ -214,62 +214,68 @@ export function PdfViewer({ doc, jump }: { doc: Doc | null; jump: JumpTarget | n
   // ---------- render ----------
   if (!doc) {
     return (
-      <section className="flex min-w-0 flex-1 flex-col items-center justify-center border-x border-black/[0.06] bg-canvas/40 text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-black/[0.03] text-ink/30"><Icon.Doc width={22} height={22} /></div>
-        <p className="mt-3 text-[13.5px] font-medium text-ink/60">No document open</p>
-        <p className="mt-1 max-w-xs text-[12.5px] text-ink/40">Pick a document on the left to read it here, or click a citation in an answer to jump to its source page.</p>
+      <section className="flex min-w-0 flex-1 flex-col items-center justify-center border-x border-line/8 bg-canvas/30 text-center">
+        <div className="relative mb-4 flex h-16 w-16 items-center justify-center">
+          <div className="absolute inset-0 rounded-2xl bg-accent-grad opacity-10 blur-xl" />
+          <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl border border-line/10 bg-surface text-accent-ink shadow-card"><Icon.Doc width={24} height={24} /></div>
+        </div>
+        <p className="text-base font-semibold text-ink/70">No document open</p>
+        <p className="mt-1.5 max-w-xs text-sm leading-relaxed text-muted">Pick a document on the left to read it here, or click a citation in an answer to jump straight to its source page.</p>
       </section>
     );
   }
 
   return (
-    <section className="flex min-w-0 flex-1 flex-col border-x border-black/[0.06] bg-canvas/50">
+    <section className="flex min-w-0 flex-1 flex-col border-x border-line/8 bg-canvas/30">
       {/* toolbar */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-black/[0.06] bg-white/70 px-3 py-2 text-[12px]">
+      <div className="glass flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line/8 px-3 py-2.5 text-xs">
         <div className="flex items-center gap-1">
-          <button aria-label="Previous page" disabled={pageNum <= 1} onClick={() => go(pageNum - 1)} className="rounded-md p-1 text-ink/60 hover:bg-black/5 disabled:opacity-30"><Icon.ChevronLeft /></button>
+          <button aria-label="Previous page" disabled={pageNum <= 1} onClick={() => go(pageNum - 1)} className="rounded-md p-1 text-muted hover:bg-line/8 disabled:opacity-30"><Icon.ChevronLeft /></button>
           <form onSubmit={(e) => { e.preventDefault(); go(parseInt(pageInput, 10) || 1); }} className="flex items-center gap-1">
             <input aria-label="Page number" value={pageInput} onChange={(e) => setPageInput(e.target.value.replace(/\D/g, ''))}
-              className="w-10 rounded-md border border-black/10 bg-white px-1.5 py-1 text-center tabular-nums outline-none focus:border-accent/50" />
+              className="w-10 rounded-md border border-line/12 bg-surface px-1.5 py-1 text-center tabular-nums outline-none focus:border-accent/50" />
             <span className="text-ink/40">/ {numPages || '—'}</span>
           </form>
-          <button aria-label="Next page" disabled={pageNum >= numPages} onClick={() => go(pageNum + 1)} className="rounded-md p-1 text-ink/60 hover:bg-black/5 disabled:opacity-30"><Icon.ChevronRight /></button>
+          <button aria-label="Next page" disabled={pageNum >= numPages} onClick={() => go(pageNum + 1)} className="rounded-md p-1 text-muted hover:bg-line/8 disabled:opacity-30"><Icon.ChevronRight /></button>
         </div>
 
         <div className="flex items-center gap-1">
-          <button aria-label="Zoom out" onClick={() => zoom(-1)} className="rounded-md p-1 text-ink/60 hover:bg-black/5"><Icon.ZoomOut /></button>
+          <button aria-label="Zoom out" onClick={() => zoom(-1)} className="rounded-md p-1 text-muted hover:bg-line/8"><Icon.ZoomOut /></button>
           <span className="w-10 text-center tabular-nums text-ink/50">{Math.round(scale * 100)}%</span>
-          <button aria-label="Zoom in" onClick={() => zoom(1)} className="rounded-md p-1 text-ink/60 hover:bg-black/5"><Icon.ZoomIn /></button>
+          <button aria-label="Zoom in" onClick={() => zoom(1)} className="rounded-md p-1 text-muted hover:bg-line/8"><Icon.ZoomIn /></button>
         </div>
 
-        <form onSubmit={(e) => { e.preventDefault(); runSearch(query); }} className="ml-auto flex items-center gap-1 rounded-lg border border-black/10 bg-white px-2 py-1">
-          <span className="text-ink/35"><Icon.Search /></span>
+        <form onSubmit={(e) => { e.preventDefault(); runSearch(query); }} className="ml-auto flex items-center gap-1 rounded-lg border border-line/12 bg-surface px-2 py-1">
+          <span className="text-muted"><Icon.Search /></span>
           <input aria-label="Search in document" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find in document"
-            className="w-32 bg-transparent text-[12px] outline-none placeholder:text-ink/35" />
+            className="w-32 bg-transparent text-xs outline-none placeholder:text-muted/70" />
           {hits.length > 0 && (
             <>
-              <span className="text-[11px] tabular-nums text-ink/40">{hitIdx + 1}/{hits.length}</span>
-              <button type="button" aria-label="Previous match" onClick={() => gotoHit(-1)} className="rounded p-0.5 text-ink/50 hover:bg-black/5"><Icon.ChevronLeft width={13} height={13} /></button>
-              <button type="button" aria-label="Next match" onClick={() => gotoHit(1)} className="rounded p-0.5 text-ink/50 hover:bg-black/5"><Icon.ChevronRight width={13} height={13} /></button>
+              <span className="text-2xs tabular-nums text-ink/40">{hitIdx + 1}/{hits.length}</span>
+              <button type="button" aria-label="Previous match" onClick={() => gotoHit(-1)} className="rounded p-0.5 text-ink/50 hover:bg-line/8"><Icon.ChevronLeft width={13} height={13} /></button>
+              <button type="button" aria-label="Next match" onClick={() => gotoHit(1)} className="rounded p-0.5 text-ink/50 hover:bg-line/8"><Icon.ChevronRight width={13} height={13} /></button>
             </>
           )}
-          {query && hits.length === 0 && <span className="text-[11px] text-ink/35">no hits</span>}
+          {query && hits.length === 0 && <span className="text-2xs text-muted">no hits</span>}
         </form>
       </div>
 
       {/* page surface */}
-      <div ref={scrollRef} className="relative flex-1 overflow-auto bg-black/[0.03] p-4">
+      <div ref={scrollRef} className="relative flex-1 overflow-auto bg-line/[0.03] p-5">
         {status === 'loading' && (
-          <div className="absolute inset-0 flex items-center justify-center text-[12.5px] text-ink/40">Loading document…</div>
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3">
+            <span className="h-6 w-6 animate-spin rounded-full border-2 border-accent/30 border-t-accent" />
+            <span className="text-sm text-muted">Loading document…</span>
+          </div>
         )}
         {status === 'error' && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-center">
-            <p className="text-[13px] font-medium text-ink/70">{errMsg}</p>
-            <p className="text-[12px] text-ink/40">The file may still be processing, or the format isn’t supported.</p>
+            <p className="text-13 font-medium text-ink/70">{errMsg}</p>
+            <p className="text-xs text-muted">The file may still be processing, or the format isn’t supported.</p>
           </div>
         )}
         <div className="mx-auto w-fit">
-          <div className="pdf-page relative shadow-sm ring-1 ring-black/[0.06]">
+          <div className="pdf-page relative shadow-lift ring-1 ring-line/8">
             <canvas ref={canvasRef} className="block" />
             <div ref={textLayerRef} className="textLayer" />
           </div>

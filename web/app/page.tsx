@@ -6,6 +6,7 @@ import { api, askStream, Citation, Conversation, Doc, DownReason } from '@/lib/a
 import { DocumentRail } from '@/components/DocumentRail';
 import { ChatPanel, Message } from '@/components/ChatPanel';
 import { PdfViewer, JumpTarget } from '@/components/PdfViewer';
+import { Icon } from '@/components/icons';
 
 export default function Workspace() {
   const router = useRouter();
@@ -53,6 +54,14 @@ export default function Workspace() {
     setToast(msg);
     setTimeout(() => setToast(null), 2600);
   }
+
+  // Escape closes the delete confirmation (dialog a11y).
+  useEffect(() => {
+    if (!confirmDoc) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setConfirmDoc(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [confirmDoc]);
 
   async function handleUpload(files: File[]) {
     for (const file of files) {
@@ -205,7 +214,9 @@ export default function Workspace() {
         }
       />
 
-      <PdfViewer doc={activeDoc} jump={jump} />
+      <div className="hidden min-w-0 flex-1 lg:flex">
+        <PdfViewer doc={activeDoc} jump={jump} />
+      </div>
 
       <ChatPanel
         messages={messages}
@@ -221,23 +232,24 @@ export default function Workspace() {
       />
 
       {confirmDoc && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={() => setConfirmDoc(null)}>
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-[15px] font-semibold">Delete “{confirmDoc.name}”?</h3>
-            <p className="mt-2 text-[13px] leading-relaxed text-ink/60">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm" onClick={() => setConfirmDoc(null)}>
+          <div role="dialog" aria-modal="true" aria-label={`Delete ${confirmDoc.name}`} className="w-full max-w-sm animate-scale-in rounded-2xl border border-line/10 bg-elevated p-6 shadow-lift" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-danger-soft text-danger"><Icon.Trash /></div>
+            <h3 className="text-md font-semibold">Delete “{confirmDoc.name}”?</h3>
+            <p className="mt-2 text-13 leading-relaxed text-muted">
               This permanently removes the file, its extracted text, and its embeddings. It can’t be undone, and answers will no longer use it.
             </p>
             <div className="mt-5 flex justify-end gap-2">
-              <button onClick={() => setConfirmDoc(null)} className="rounded-lg px-3.5 py-2 text-[13px] font-medium text-ink/60 hover:bg-black/5">Cancel</button>
-              <button onClick={() => handleDelete(confirmDoc)} className="rounded-lg bg-red-500 px-3.5 py-2 text-[13px] font-medium text-white hover:bg-red-600">Delete permanently</button>
+              <button onClick={() => setConfirmDoc(null)} className="rounded-xl px-3.5 py-2 text-13 font-medium text-muted hover:bg-line/6">Cancel</button>
+              <button onClick={() => handleDelete(confirmDoc)} className="rounded-xl bg-danger px-3.5 py-2 text-13 font-semibold text-white shadow-lift transition hover:brightness-110 active:scale-95">Delete permanently</button>
             </div>
           </div>
         </div>
       )}
 
       {toast && (
-        <div className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 animate-fade-up rounded-full bg-ink px-4 py-2 text-[12.5px] text-white shadow-lg">
-          {toast}
+        <div className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 animate-fade-up items-center gap-2 rounded-full border border-line/10 bg-elevated px-4 py-2.5 text-sm font-medium text-ink shadow-lift">
+          <span className="h-1.5 w-1.5 rounded-full bg-accent" />{toast}
         </div>
       )}
     </main>

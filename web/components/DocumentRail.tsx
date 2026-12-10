@@ -5,21 +5,11 @@ import { Conversation, Doc } from '@/lib/api';
 import { Icon } from './icons';
 
 export function DocumentRail({
-  documents,
-  uploading,
-  activeDocId,
-  onOpenDoc,
-  onUpload,
-  onDelete,
-  conversations,
-  activeConversationId,
-  onNewChat,
-  onOpenConversation,
-  onRenameConversation,
-  onDeleteConversation,
+  documents, uploading, activeDocId, onOpenDoc, onUpload, onDelete,
+  conversations, activeConversationId, onNewChat, onOpenConversation, onRenameConversation, onDeleteConversation,
 }: {
   documents: Doc[];
-  uploading: string | null; // filename currently ingesting, or null
+  uploading: string | null;
   activeDocId: string | null;
   onOpenDoc: (doc: Doc) => void;
   onUpload: (files: File[]) => void;
@@ -43,134 +33,97 @@ export function DocumentRail({
 
   function pick(files: FileList | null) {
     if (!files || files.length === 0) return;
-    onUpload(Array.from(files)); // multi-file batch (FR-01)
+    onUpload(Array.from(files));
   }
 
   return (
-    <aside className="flex w-72 shrink-0 flex-col border-r border-black/[0.06] bg-white/60">
-      {/* tabs */}
-      <div className="flex gap-1 px-3 pt-3">
+    <aside className="glass hidden w-[280px] shrink-0 flex-col border-r border-line/8 md:flex">
+      <div className="flex gap-1 p-3 pb-2">
         <TabBtn label="Documents" active={tab === 'docs'} onClick={() => setTab('docs')} count={active.length} />
         <TabBtn label="Chats" active={tab === 'chats'} onClick={() => setTab('chats')} count={conversations.length} />
       </div>
 
       {tab === 'docs' ? (
-        <div className="flex-1 overflow-y-auto px-3 pt-2">
+        <div className="flex-1 overflow-y-auto px-3">
           {active.length === 0 && !uploading && (
-            <p className="px-1 py-3 text-[12px] leading-relaxed text-ink/40">
-              No documents yet. Upload a PDF to start reading and asking questions.
-            </p>
+            <div className="mt-6 px-2 text-center">
+              <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-accent-ink"><Icon.Doc /></div>
+              <p className="text-sm leading-relaxed text-muted">No documents yet.<br />Upload a PDF to start reading and asking.</p>
+            </div>
           )}
 
           {uploading && (
-            <div className="mb-2 rounded-xl border border-accent/20 bg-accent-soft/60 p-3">
-              <div className="flex items-center gap-2 text-[12px] font-medium text-accent">
-                <span className="h-2 w-2 animate-pulse rounded-full bg-accent" />
-                {uploading}
+            <div className="mb-2 overflow-hidden rounded-2xl border border-accent/20 bg-accent-soft/50 p-3">
+              <div className="flex items-center gap-2 text-xs font-medium text-accent-ink">
+                <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-pulse-ring rounded-full bg-accent" /><span className="relative inline-flex h-2 w-2 rounded-full bg-accent" /></span>
+                <span className="truncate">{uploading}</span>
               </div>
-              <div className="mt-2 flex gap-1 text-[10px] text-ink/45">
-                <Step label="Reading" active /> <Step label="Chunking" active /> <Step label="Indexing" active />
+              <div className="mt-2 flex gap-1 text-2xs text-muted">
+                <Step label="Reading" /> <Step label="Chunking" /> <Step label="Indexing" />
               </div>
             </div>
           )}
 
           {active.map((doc) => (
-            <div
-              key={doc.id}
-              onClick={() => onOpenDoc(doc)}
-              className={`group mb-1.5 cursor-pointer rounded-xl border p-3 transition hover:shadow-sm ${
-                activeDocId === doc.id ? 'border-accent/50 bg-accent-soft/50' : 'border-black/[0.06] bg-white hover:border-black/10'
-              }`}
-            >
-              <div className="flex items-start gap-2">
-                <span className="mt-0.5 text-accent"><Icon.Doc /></span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-medium">{doc.name}</p>
-                  <p className="mt-0.5 text-[11px] text-ink/40">
-                    {doc.pages} pages
-                    {doc.version > 1 && (
-                      <span className="ml-1.5 rounded bg-accent-soft px-1.5 py-0.5 text-[10px] font-medium text-accent">
-                        v{doc.version} · current
-                      </span>
-                    )}
-                  </p>
-                </div>
-                <button
-                  onClick={(e) => { e.stopPropagation(); onDelete(doc); }}
-                  title="Delete document"
-                  aria-label={`Delete ${doc.name}`}
-                  className="shrink-0 rounded-md p-1 text-ink/30 opacity-0 transition hover:bg-red-50 hover:text-red-500 focus:opacity-100 group-hover:opacity-100"
-                >
-                  <Icon.Trash />
-                </button>
-              </div>
+            <div key={doc.id}
+              className={`group relative mb-1.5 flex items-start gap-2.5 rounded-2xl border p-3 transition hover:-translate-y-0.5 ${
+                activeDocId === doc.id ? 'border-accent/40 bg-accent-soft/60 shadow-card' : 'border-line/8 bg-surface/60 hover:border-line/14 hover:shadow-card'
+              }`}>
+              <button onClick={() => onOpenDoc(doc)} aria-label={`Open ${doc.name}`} className="absolute inset-0 rounded-2xl" />
+              <span className={`relative mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${activeDocId === doc.id ? 'bg-accent-grad text-white' : 'bg-accent-soft text-accent-ink'}`}><Icon.Doc width={15} height={15} /></span>
+              <span className="relative min-w-0 flex-1 pointer-events-none">
+                <span className="block truncate text-13 font-semibold text-ink">{doc.name}</span>
+                <span className="mt-0.5 flex items-center gap-1.5 text-2xs text-muted">
+                  {doc.pages} pages
+                  {doc.version > 1 && <span className="rounded bg-accent-soft px-1.5 py-0.5 text-2xs font-semibold text-accent-ink">v{doc.version}</span>}
+                </span>
+              </span>
+              <button type="button" onClick={(e) => { e.stopPropagation(); onDelete(doc); }} aria-label={`Delete ${doc.name}`}
+                className="relative shrink-0 rounded-lg p-1.5 text-muted/60 opacity-0 transition hover:bg-danger-soft hover:text-danger focus:opacity-100 group-hover:opacity-100">
+                <Icon.Trash />
+              </button>
             </div>
           ))}
 
           {superseded.length > 0 && (
             <div className="mt-2">
-              <button
-                onClick={() => setShowHistory((v) => !v)}
-                className="px-1 text-[11px] font-medium text-ink/40 hover:text-ink/60"
-              >
+              <button onClick={() => setShowHistory((v) => !v)} className="px-1 text-2xs font-medium text-muted hover:text-ink">
                 {showHistory ? '▾' : '▸'} Version history ({superseded.length})
               </button>
-              {showHistory &&
-                superseded.map((doc) => (
-                  <div key={doc.id} className="mb-1 ml-1 mt-1 rounded-lg border border-dashed border-black/10 px-3 py-2 opacity-60">
-                    <p className="truncate text-[12px]">{doc.name}</p>
-                    <p className="text-[10px] text-ink/40">v{doc.version} · superseded · not used for answers</p>
-                  </div>
-                ))}
+              {showHistory && superseded.map((doc) => (
+                <div key={doc.id} className="mb-1 ml-1 mt-1 rounded-xl border border-dashed border-line/12 px-3 py-2 opacity-60">
+                  <p className="truncate text-xs">{doc.name}</p>
+                  <p className="text-2xs text-muted">v{doc.version} · superseded · not used for answers</p>
+                </div>
+              ))}
             </div>
           )}
         </div>
       ) : (
-        <div className="flex-1 overflow-y-auto px-3 pt-2">
-          <button
-            onClick={onNewChat}
-            className="mb-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-black/10 bg-white py-2 text-[12.5px] font-medium text-ink/70 transition hover:border-accent/40 hover:text-accent"
-          >
+        <div className="flex-1 overflow-y-auto px-3">
+          <button onClick={onNewChat}
+            className="mb-2 flex w-full items-center justify-center gap-1.5 rounded-2xl border border-line/10 bg-surface/60 py-2.5 text-sm font-semibold text-ink/80 shadow-card transition hover:-translate-y-0.5 hover:border-accent/40 hover:text-accent">
             <Icon.Plus /> New chat
           </button>
-          {conversations.length === 0 && (
-            <p className="px-1 py-2 text-[12px] leading-relaxed text-ink/40">No conversations yet. Ask a question to start one.</p>
-          )}
+          {conversations.length === 0 && <p className="px-2 py-2 text-xs leading-relaxed text-muted">No conversations yet. Ask a question to start one.</p>}
           {conversations.map((c) => (
-            <div
-              key={c.id}
-              onClick={() => onOpenConversation(c.id)}
-              className={`group mb-1 flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-2 transition ${
-                activeConversationId === c.id ? 'border-accent/40 bg-accent-soft/50' : 'border-transparent hover:bg-black/[0.03]'
-              }`}
-            >
-              <span className="shrink-0 text-ink/35"><Icon.Chat /></span>
+            <div key={c.id} onClick={() => onOpenConversation(c.id)}
+              className={`group mb-1 flex cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-2 transition ${
+                activeConversationId === c.id ? 'border-accent/35 bg-accent-soft/55' : 'border-transparent hover:bg-line/5'
+              }`}>
+              <span className="shrink-0 text-muted/70"><Icon.Chat /></span>
               {renaming === c.id ? (
-                <input
-                  autoFocus
-                  value={renameText}
-                  onClick={(e) => e.stopPropagation()}
-                  onChange={(e) => setRenameText(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') { onRenameConversation(c.id, renameText.trim() || c.title); setRenaming(null); }
-                    if (e.key === 'Escape') setRenaming(null);
-                  }}
+                <input autoFocus value={renameText} onClick={(e) => e.stopPropagation()} onChange={(e) => setRenameText(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { onRenameConversation(c.id, renameText.trim() || c.title); setRenaming(null); } if (e.key === 'Escape') setRenaming(null); }}
                   onBlur={() => { onRenameConversation(c.id, renameText.trim() || c.title); setRenaming(null); }}
-                  className="min-w-0 flex-1 rounded border border-accent/40 bg-white px-1 py-0.5 text-[12.5px] outline-none"
-                />
+                  className="min-w-0 flex-1 rounded border border-accent/40 bg-surface px-1 py-0.5 text-sm outline-none" />
               ) : (
-                <span className="min-w-0 flex-1 truncate text-[12.5px] text-ink/75">{c.title}</span>
+                <span className="min-w-0 flex-1 truncate text-sm text-ink/80">{c.title}</span>
               )}
-              <button
-                onClick={(e) => { e.stopPropagation(); setRenaming(c.id); setRenameText(c.title); }}
-                title="Rename" aria-label="Rename conversation"
-                className="shrink-0 rounded p-1 text-ink/30 opacity-0 hover:bg-black/5 hover:text-ink/60 focus:opacity-100 group-hover:opacity-100"
-              ><Icon.Pencil /></button>
-              <button
-                onClick={(e) => { e.stopPropagation(); onDeleteConversation(c.id); }}
-                title="Delete conversation" aria-label="Delete conversation"
-                className="shrink-0 rounded p-1 text-ink/30 opacity-0 hover:bg-red-50 hover:text-red-500 focus:opacity-100 group-hover:opacity-100"
-              ><Icon.Trash /></button>
+              <button onClick={(e) => { e.stopPropagation(); setRenaming(c.id); setRenameText(c.title); }} title="Rename" aria-label="Rename conversation"
+                className="shrink-0 rounded p-1 text-muted/50 opacity-0 hover:bg-line/6 hover:text-ink focus:opacity-100 group-hover:opacity-100"><Icon.Pencil /></button>
+              <button onClick={(e) => { e.stopPropagation(); onDeleteConversation(c.id); }} title="Delete conversation" aria-label="Delete conversation"
+                className="shrink-0 rounded p-1 text-muted/50 opacity-0 hover:bg-danger-soft hover:text-danger focus:opacity-100 group-hover:opacity-100"><Icon.Trash /></button>
             </div>
           ))}
         </div>
@@ -180,16 +133,14 @@ export function DocumentRail({
         onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
         onDragLeave={() => setDragOver(false)}
         onDrop={(e) => { e.preventDefault(); setDragOver(false); pick(e.dataTransfer.files); }}
-        className={`m-3 cursor-pointer rounded-xl border-2 border-dashed p-4 text-center transition ${
-          dragOver ? 'border-accent bg-accent-soft' : 'border-black/10 hover:border-accent/50 hover:bg-accent-soft/40'
+        className={`m-3 cursor-pointer rounded-2xl border-2 border-dashed p-4 text-center transition ${
+          dragOver ? 'border-accent bg-accent-soft/60 scale-[1.01]' : 'border-line/12 hover:border-accent/50 hover:bg-accent-soft/30'
         }`}
         onClick={() => inputRef.current?.click()}
       >
-        <div className="mx-auto mb-1 flex h-8 w-8 items-center justify-center rounded-lg bg-accent-soft text-accent">
-          <Icon.Upload />
-        </div>
-        <p className="text-[12px] font-medium">Drop PDFs or browse</p>
-        <p className="mt-0.5 text-[10px] text-ink/40">Up to 100MB each · re-upload a file to replace it</p>
+        <div className="mx-auto mb-1.5 flex h-9 w-9 items-center justify-center rounded-xl bg-accent-grad text-white shadow-[0_4px_12px_-4px_rgb(var(--accent)/0.6)]"><Icon.Upload /></div>
+        <p className="text-sm font-semibold text-ink">Drop PDFs or browse</p>
+        <p className="mt-0.5 text-2xs text-muted">Up to 100MB each · re-upload to replace</p>
         <input ref={inputRef} type="file" accept="application/pdf" multiple className="hidden" onChange={(e) => pick(e.target.files)} />
       </div>
     </aside>
@@ -198,17 +149,15 @@ export function DocumentRail({
 
 function TabBtn({ label, active, onClick, count }: { label: string; active: boolean; onClick: () => void; count: number }) {
   return (
-    <button
-      onClick={onClick}
-      className={`flex-1 rounded-lg px-2 py-1.5 text-[12px] font-medium transition ${
-        active ? 'bg-black/[0.05] text-ink/80' : 'text-ink/45 hover:text-ink/70'
-      }`}
-    >
-      {label} <span className="text-ink/35">{count}</span>
+    <button onClick={onClick}
+      className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-semibold transition ${
+        active ? 'bg-surface text-ink shadow-card ring-1 ring-line/8' : 'text-muted hover:text-ink'
+      }`}>
+      {label} <span className={`rounded-md px-1.5 py-0.5 text-2xs ${active ? 'bg-accent-soft text-accent-ink' : 'bg-line/8 text-muted'}`}>{count}</span>
     </button>
   );
 }
 
-function Step({ label, active }: { label: string; active?: boolean }) {
-  return <span className={`rounded px-1.5 py-0.5 ${active ? 'bg-accent/10 text-accent' : 'bg-black/5'}`}>{label}</span>;
+function Step({ label }: { label: string }) {
+  return <span className="rounded-md bg-accent/10 px-1.5 py-0.5 text-accent-ink">{label}</span>;
 }

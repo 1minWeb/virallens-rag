@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Citation, DownReason } from '@/lib/api';
 import { Icon } from './icons';
+import { ThemeToggle } from './ThemeToggle';
 
 export interface Message {
   id: string;
-  dbId?: string; // persisted message id (for feedback)
+  dbId?: string;
   role: 'user' | 'assistant';
   text: string;
   answered?: boolean;
@@ -19,16 +20,8 @@ const EXAMPLES = ['Summarize this document', 'What are the key dates or deadline
 const MAX_CHARS = 4000;
 
 export function ChatPanel({
-  messages,
-  busy,
-  hasDocs,
-  userEmail,
-  scopeLabel,
-  onSend,
-  onStop,
-  onLogout,
-  onCitation,
-  onFeedback,
+  messages, busy, hasDocs, userEmail, scopeLabel,
+  onSend, onStop, onLogout, onCitation, onFeedback,
 }: {
   messages: Message[];
   busy: boolean;
@@ -54,43 +47,46 @@ export function ChatPanel({
     onSend(question.slice(0, MAX_CHARS));
     setInput('');
   }
-
   const overLimit = input.length > MAX_CHARS;
 
   return (
-    <section className="flex w-full max-w-[520px] shrink-0 flex-col">
-      <header className="flex items-center justify-between border-b border-black/[0.06] px-5 py-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-accent text-white">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" /></svg>
-            </span>
-            <h1 className="text-[14px] font-semibold tracking-tight">Lens</h1>
+    <section className="flex w-full shrink-0 flex-col bg-canvas/40 lg:max-w-[560px]">
+      <header className="glass flex items-center justify-between border-b border-line/8 px-5 py-3">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent-grad text-white shadow-[0_4px_12px_-3px_rgb(var(--accent)/0.6)]">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" /></svg>
+          </span>
+          <div>
+            <h1 className="font-display text-md font-bold leading-none tracking-tightest">Lens</h1>
+            <p className="mt-1 text-2xs leading-none text-muted">Grounded in your documents</p>
           </div>
-          <p className="mt-0.5 text-[11px] text-ink/40">Answers come only from your uploaded documents.</p>
         </div>
-        <div className="flex items-center gap-3 text-[12px] text-ink/50">
-          <span className="hidden sm:inline">{userEmail}</span>
-          <button onClick={onLogout} className="rounded-md px-2 py-1 hover:bg-black/5">Sign out</button>
+        <div className="flex items-center gap-1 text-xs text-muted">
+          <ThemeToggle />
+          <span className="mx-1 hidden max-w-[12rem] truncate sm:inline">{userEmail}</span>
+          <button onClick={onLogout} title="Sign out" className="rounded-lg p-2 transition hover:bg-line/6 hover:text-ink"><Icon.Logout /></button>
         </div>
       </header>
 
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-5 py-6">
-        <div className="mx-auto max-w-2xl space-y-5">
+        <div className="mx-auto max-w-2xl space-y-6">
           {messages.length === 0 && (
-            <div className="mt-6 rounded-2xl border border-black/[0.06] bg-white p-6 text-center">
-              <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-accent"><Icon.Spark /></div>
-              <h3 className="text-[15px] font-semibold">Ask anything about your documents</h3>
-              <p className="mx-auto mt-1 max-w-sm text-[13px] leading-relaxed text-ink/50">
+            <div className="mt-8 animate-fade-up text-center">
+              <div className="relative mx-auto mb-5 flex h-16 w-16 items-center justify-center">
+                <div className="absolute inset-0 animate-float rounded-2xl bg-accent-grad opacity-20 blur-xl" />
+                <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-accent-grad text-white shadow-lift"><Icon.Spark /></div>
+              </div>
+              <h3 className="text-lg font-semibold tracking-tight">Ask anything about your documents</h3>
+              <p className="mx-auto mt-2 max-w-sm text-13 leading-relaxed text-muted">
                 {hasDocs
-                  ? 'Every answer is grounded in your files and shows its sources. Click a citation to jump to the exact page.'
-                  : 'Upload a PDF on the left to get started.'}
+                  ? 'Every answer is grounded in your files and cited. Click a citation to jump to the exact page.'
+                  : 'Upload a PDF on the left, then ask away.'}
               </p>
               {hasDocs && (
-                <div className="mt-4 flex flex-wrap justify-center gap-2">
+                <div className="mt-5 flex flex-wrap justify-center gap-2">
                   {EXAMPLES.map((ex) => (
                     <button key={ex} onClick={() => submit(ex)}
-                      className="rounded-full border border-black/10 bg-white px-3 py-1.5 text-[12px] text-ink/70 transition hover:border-accent/40 hover:text-accent">
+                      className="group rounded-full border border-line/10 bg-surface/60 px-3.5 py-2 text-sm text-ink/75 shadow-card transition hover:-translate-y-0.5 hover:border-accent/40 hover:text-accent">
                       {ex}
                     </button>
                   ))}
@@ -100,25 +96,23 @@ export function ChatPanel({
           )}
 
           {messages.map((m) =>
-            m.role === 'user' ? (
-              <UserBubble key={m.id} text={m.text} />
-            ) : (
-              <Assistant key={m.id} m={m} onCitation={onCitation} onFeedback={onFeedback} />
-            ),
+            m.role === 'user' ? <UserBubble key={m.id} text={m.text} /> : <Assistant key={m.id} m={m} onCitation={onCitation} onFeedback={onFeedback} />,
           )}
         </div>
       </div>
 
-      <div className="border-t border-black/[0.06] px-5 py-4">
+      <div className="px-5 pb-5 pt-2">
         {hasDocs && (
-          <div className="mx-auto mb-2 flex max-w-2xl items-center gap-1.5 text-[11px] text-ink/45">
-            <span className="rounded-full bg-black/[0.04] px-2 py-0.5 font-medium text-ink/55">Scope</span>
-            <span className="truncate">{scopeLabel}</span>
+          <div className="mx-auto mb-2.5 flex max-w-2xl items-center gap-2 text-2xs">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-1 font-medium text-accent-ink ring-1 ring-accent/15">
+              <span className="h-1.5 w-1.5 rounded-full bg-accent" /> Scope
+            </span>
+            <span className="truncate text-muted">{scopeLabel}</span>
           </div>
         )}
         <form
           onSubmit={(e) => { e.preventDefault(); submit(input); }}
-          className="mx-auto flex max-w-2xl items-end gap-2 rounded-2xl border border-black/10 bg-white p-2 shadow-sm focus-within:border-accent/50 focus-within:ring-2 focus-within:ring-accent/15"
+          className="ring-focus mx-auto flex max-w-2xl items-end gap-2 rounded-2xl border border-line/10 bg-surface p-2 shadow-lift transition"
         >
           <textarea
             value={input}
@@ -128,28 +122,24 @@ export function ChatPanel({
             disabled={!hasDocs}
             rows={1}
             aria-label="Ask a question about your documents"
-            className="max-h-32 min-h-[24px] flex-1 resize-none bg-transparent px-2 py-1.5 text-[14px] outline-none placeholder:text-ink/35 disabled:opacity-50"
+            className="max-h-36 min-h-[26px] flex-1 resize-none bg-transparent px-2.5 py-2 text-base leading-relaxed outline-none placeholder:text-muted/75 disabled:opacity-50"
           />
           {input.length > MAX_CHARS - 300 && (
-            <span className={`self-end pb-2 text-[10px] tabular-nums ${overLimit ? 'text-red-500' : 'text-ink/35'}`}>{input.length}/{MAX_CHARS}</span>
+            <span className={`self-end pb-2.5 text-2xs tabular-nums ${overLimit ? 'text-danger' : 'text-muted/70'}`}>{input.length}/{MAX_CHARS}</span>
           )}
           {busy ? (
-            <button
-              type="button" onClick={onStop} aria-label="Stop generating"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ink/80 text-white transition hover:bg-ink"
-            >
+            <button type="button" onClick={onStop} aria-label="Stop generating"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ink/90 text-canvas transition hover:bg-ink active:scale-95">
               <Icon.Stop />
             </button>
           ) : (
-            <button
-              type="submit" disabled={!input.trim() || overLimit}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-white transition hover:bg-accent/90 disabled:opacity-40"
-            >
+            <button type="submit" disabled={!input.trim() || overLimit} aria-label="Send"
+              className="btn-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
               <Icon.Send />
             </button>
           )}
         </form>
-        <p className="mx-auto mt-2 max-w-2xl text-center text-[10.5px] text-ink/35">
+        <p className="mx-auto mt-2.5 max-w-2xl text-center text-2xs text-muted">
           Answers come from your documents and may contain errors — check the citations.
         </p>
       </div>
@@ -159,59 +149,66 @@ export function ChatPanel({
 
 function UserBubble({ text }: { text: string }) {
   return (
-    <div className="flex justify-end">
-      <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-accent px-4 py-2.5 text-[14px] text-white">{text}</div>
+    <div className="flex animate-fade-up justify-end">
+      <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-accent-grad px-4 py-2.5 text-base text-white shadow-[0_6px_16px_-6px_rgb(var(--accent)/0.6)]">{text}</div>
     </div>
   );
 }
 
-function Assistant({
-  m,
-  onCitation,
-  onFeedback,
-}: {
+function Assistant({ m, onCitation, onFeedback }: {
   m: Message;
   onCitation: (c: Citation) => void;
   onFeedback: (dbId: string, rating: 'up' | 'down', reason?: DownReason, comment?: string) => void;
 }) {
   const byRef = new Map((m.citations ?? []).map((c) => [c.ref, c]));
 
-  // Honest "I don't know" — a calm informational card, never a red error.
   if (m.answered === false && !m.streaming) {
     return (
-      <div className="flex animate-fade-up items-start gap-2 rounded-2xl border border-amber-200/70 bg-amber-50/60 px-4 py-3 text-[13.5px] text-amber-900">
-        <span className="mt-0.5 text-amber-500"><Icon.Info /></span>
-        <div>
-          <p className="font-medium">I couldn’t find this in your documents.</p>
-          <p className="mt-0.5 text-amber-800/70">Try rephrasing, or upload a document that covers it. Lens won’t guess an answer that isn’t in your files.</p>
+      <div className="flex animate-fade-up items-start gap-3">
+        <BotAvatar />
+        <div className="flex-1 rounded-2xl rounded-tl-md border border-warn/25 bg-warn-soft px-4 py-3 text-13">
+          <p className="flex items-center gap-1.5 font-semibold text-warn-ink"><Icon.Info /> I couldn’t find this in your documents.</p>
+          <p className="mt-0.5 text-sm leading-relaxed text-muted">Try rephrasing, or upload a document that covers it. Lens won’t guess an answer that isn’t in your files.</p>
         </div>
       </div>
     );
   }
   return (
-    <div className="animate-fade-up">
-      <div className="text-[14.5px] leading-relaxed text-ink/90">
-        <AnswerText text={m.text} byRef={byRef} onCitation={onCitation} />
-        {m.streaming && <span className="ml-0.5 inline-block h-4 w-[2px] animate-pulse bg-accent align-middle" />}
-      </div>
-      {!m.streaming && (
-        <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          {m.citations && m.citations.length > 0 && (
-            <>
-              <span className="text-[11px] font-medium text-ink/40">Sources</span>
-              {m.citations.map((c) => (
-                <button key={c.ref} onClick={() => onCitation(c)} title={c.quote}
-                  className="group inline-flex items-center gap-1 rounded-full border border-black/10 bg-white px-2 py-0.5 text-[11px] text-ink/60 transition hover:border-accent/40 hover:text-accent">
-                  <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-accent-soft text-[9px] font-semibold text-accent group-hover:bg-accent group-hover:text-white">{c.ref}</span>
-                  {c.documentName} · p.{c.page}
-                </button>
-              ))}
-            </>
-          )}
-          {m.dbId && <FeedbackControls dbId={m.dbId} current={m.feedback} onFeedback={onFeedback} />}
+    <div className="flex animate-fade-up items-start gap-3">
+      <BotAvatar />
+      <div className="min-w-0 flex-1">
+        <div className="rounded-2xl rounded-tl-md border border-line/8 bg-surface px-4 py-3 text-base leading-relaxed text-ink/90 shadow-card">
+          <AnswerText text={m.text} byRef={byRef} onCitation={onCitation} />
+          {m.streaming && <span className="ml-0.5 inline-block h-4 w-[2px] translate-y-0.5 animate-pulse rounded bg-accent align-middle" />}
         </div>
-      )}
+        {!m.streaming && (
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+            {m.citations && m.citations.length > 0 && (
+              <>
+                <span className="text-2xs font-semibold uppercase tracking-wide text-muted">Sources</span>
+                {m.citations.map((c) => (
+                  <button key={c.ref} onClick={() => onCitation(c)} title={c.quote}
+                    className="group inline-flex items-center gap-1.5 rounded-lg border border-line/10 bg-surface px-2 py-1 text-xs text-muted shadow-sm transition hover:-translate-y-0.5 hover:border-accent/40 hover:text-accent">
+                    <span className="flex h-4 w-4 items-center justify-center rounded-md bg-accent-soft text-2xs font-bold text-accent-ink group-hover:bg-accent-grad group-hover:text-white">{c.ref}</span>
+                    <span className="max-w-[9rem] truncate">{c.documentName}</span>
+                    <span className="text-muted/60">· p.{c.page}</span>
+                  </button>
+                ))}
+              </>
+            )}
+            {m.dbId && <FeedbackControls dbId={m.dbId} current={m.feedback} onFeedback={onFeedback} />}
+          </div>
+        )}
+      </div>
     </div>
+  );
+}
+
+function BotAvatar() {
+  return (
+    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent-grad text-white shadow-[0_3px_8px_-2px_rgb(var(--accent)/0.6)]">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" /></svg>
+    </span>
   );
 }
 
@@ -225,13 +222,8 @@ const DOWN_REASONS: { key: DownReason; label: string }[] = [
   { key: 'other', label: 'Other' },
 ];
 
-function FeedbackControls({
-  dbId,
-  current,
-  onFeedback,
-}: {
-  dbId: string;
-  current?: 'up' | 'down';
+function FeedbackControls({ dbId, current, onFeedback }: {
+  dbId: string; current?: 'up' | 'down';
   onFeedback: (dbId: string, rating: 'up' | 'down', reason?: DownReason, comment?: string) => void;
 }) {
   const [rating, setRating] = useState<'up' | 'down' | undefined>(current);
@@ -240,44 +232,37 @@ function FeedbackControls({
   const [comment, setComment] = useState('');
   const [done, setDone] = useState(false);
 
-  if (done) return <span className="ml-1 text-[11px] text-ink/40">Thanks — this helps improve answers.</span>;
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
+  if (done) return <span className="ml-1 inline-flex items-center gap-1 text-2xs text-muted"><Icon.Check /> Thanks — this helps.</span>;
 
   return (
     <div className="relative ml-1 flex items-center gap-0.5">
-      <button
-        aria-label="Good answer"
-        onClick={() => { setRating('up'); setOpen(false); onFeedback(dbId, 'up'); setDone(true); }}
-        className={`rounded-md p-1 transition hover:bg-black/5 ${rating === 'up' ? 'text-accent' : 'text-ink/35 hover:text-ink/60'}`}
-      ><Icon.ThumbUp /></button>
-      <button
-        aria-label="Bad answer"
-        onClick={() => { setRating('down'); setOpen((v) => !v); }}
-        className={`rounded-md p-1 transition hover:bg-black/5 ${rating === 'down' ? 'text-red-500' : 'text-ink/35 hover:text-ink/60'}`}
-      ><Icon.ThumbDown /></button>
+      <button aria-label="Good answer" onClick={() => { setRating('up'); setOpen(false); onFeedback(dbId, 'up'); setDone(true); }}
+        className={`rounded-lg p-1.5 transition hover:bg-line/6 ${rating === 'up' ? 'text-accent' : 'text-muted/70 hover:text-ink'}`}><Icon.ThumbUp /></button>
+      <button aria-label="Bad answer" onClick={() => { setRating('down'); setOpen((v) => !v); }}
+        className={`rounded-lg p-1.5 transition hover:bg-line/6 ${rating === 'down' ? 'text-danger' : 'text-muted/70 hover:text-ink'}`}><Icon.ThumbDown /></button>
 
       {open && (
-        <div className="absolute left-0 top-7 z-20 w-64 rounded-xl border border-black/10 bg-white p-3 shadow-lg">
-          <p className="mb-2 text-[11.5px] font-medium text-ink/70">What went wrong?</p>
-          <div className="flex flex-wrap gap-1">
+        <div role="dialog" aria-label="Report a problem with this answer" className="absolute left-0 top-9 z-20 w-72 animate-scale-in rounded-2xl border border-line/10 bg-elevated p-3.5 shadow-lift">
+          <p className="mb-2.5 text-xs font-semibold text-ink/80">What went wrong?</p>
+          <div className="flex flex-wrap gap-1.5">
             {DOWN_REASONS.map((r) => (
               <button key={r.key} onClick={() => setReason(r.key)}
-                className={`rounded-full border px-2 py-0.5 text-[11px] transition ${
-                  reason === r.key ? 'border-accent bg-accent-soft text-accent' : 'border-black/10 text-ink/60 hover:border-accent/40'
-                }`}
-              >{r.label}</button>
+                className={`rounded-full border px-2.5 py-1 text-2xs transition ${reason === r.key ? 'border-accent bg-accent-soft text-accent-ink' : 'border-line/12 text-muted hover:border-accent/40 hover:text-ink'}`}>{r.label}</button>
             ))}
           </div>
-          <textarea
-            value={comment} onChange={(e) => setComment(e.target.value.slice(0, 500))}
-            placeholder="Add a comment (optional)" rows={2}
-            className="mt-2 w-full resize-none rounded-lg border border-black/10 bg-white px-2 py-1.5 text-[12px] outline-none focus:border-accent/50"
-          />
-          <div className="mt-2 flex justify-end gap-2">
-            <button onClick={() => setOpen(false)} className="rounded-lg px-2.5 py-1 text-[12px] text-ink/50 hover:bg-black/5">Cancel</button>
-            <button
-              onClick={() => { onFeedback(dbId, 'down', reason ?? undefined, comment || undefined); setOpen(false); setDone(true); }}
-              className="rounded-lg bg-accent px-2.5 py-1 text-[12px] font-medium text-white hover:bg-accent/90"
-            >Send</button>
+          <textarea value={comment} onChange={(e) => setComment(e.target.value.slice(0, 500))} placeholder="Add a comment (optional)" rows={2}
+            className="ring-focus mt-2.5 w-full resize-none rounded-xl border border-line/10 bg-canvas/40 px-2.5 py-2 text-xs outline-none" />
+          <div className="mt-2.5 flex justify-end gap-2">
+            <button onClick={() => setOpen(false)} className="rounded-lg px-2.5 py-1.5 text-xs text-muted hover:bg-line/6">Cancel</button>
+            <button onClick={() => { onFeedback(dbId, 'down', reason ?? undefined, comment || undefined); setOpen(false); setDone(true); }}
+              className="btn-primary rounded-lg px-3 py-1.5 text-xs font-semibold">Send</button>
           </div>
         </div>
       )}
@@ -285,7 +270,6 @@ function FeedbackControls({
   );
 }
 
-/** Render answer text, turning [n] markers into clickable citation chips. */
 function AnswerText({ text, byRef, onCitation }: { text: string; byRef: Map<number, Citation>; onCitation: (c: Citation) => void }) {
   const parts = text.split(/(\[\d+\])/g);
   return (
@@ -298,9 +282,7 @@ function AnswerText({ text, byRef, onCitation }: { text: string; byRef: Map<numb
           if (cite) {
             return (
               <button key={i} onClick={() => onCitation(cite)} title={`${cite.documentName} · p.${cite.page}`}
-                className="mx-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded bg-accent-soft px-1 align-text-top text-[10px] font-semibold text-accent transition hover:bg-accent hover:text-white">
-                {ref}
-              </button>
+                className="mx-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-md bg-accent-soft px-1 align-text-top text-2xs font-bold text-accent-ink transition hover:bg-accent-grad hover:text-white">{ref}</button>
             );
           }
         }
