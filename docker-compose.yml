@@ -1,0 +1,38 @@
+# One command to run everything:  docker compose up --build
+# Then open http://localhost:3000
+#
+# Zero config: with no OPENAI_API_KEY the backend runs the deterministic "mock"
+# provider so the whole app works offline (upload, retrieve, cite, version, delete).
+# For real answers, put OPENAI_API_KEY in a .env file next to this one (or export it).
+
+services:
+  server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    environment:
+      - NODE_ENV=production
+      - AI_PROVIDER=${AI_PROVIDER:-openai}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - CHAT_MODEL=${CHAT_MODEL:-gpt-4o-mini}
+      - EMBEDDING_MODEL=${EMBEDDING_MODEL:-text-embedding-3-small}
+      - JWT_SECRET=${JWT_SECRET:-please-change-this-in-production}
+      - WEB_ORIGIN=http://localhost:3000
+      - COOKIE_SECURE=false
+      - DB_PATH=/app/data/app.db
+    volumes:
+      - lens-data:/app/data
+
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    environment:
+      - API_URL=http://server:4000
+    ports:
+      - '3000:3000'
+    depends_on:
+      - server
+
+volumes:
+  lens-data:

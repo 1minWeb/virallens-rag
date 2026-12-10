@@ -23,10 +23,34 @@ was wrong.
   user + active document. Fine at take-home scale; the retrieval interface is swappable for pgvector.
 - AI providers are behind one interface (`server/src/ai.ts`); default OpenAI, overridable by env.
 
-## Where the AI was wrong (and how I caught it) — fill in as we go
-- _Placeholder: record at least one concrete miss here, e.g. an initial chunker that split mid-table
-  and produced misleading retrievals; caught by testing with a tables-heavy PDF and adding
-  page-aware chunking + overlap._
+## How AI was used
+Three independent AI agents produced the initial research before any code: a competitor/UX
+pass (which set the three-pane, click-to-highlight citation design), an architecture + security
+review (which flagged the tenant-filter/IDOR risk and the versioning race), and a RAG/eval pass
+(which gave the chunking params, the grounded system prompt, and the eval cases). I synthesised
+those into the build rather than taking any one wholesale — e.g. I kept SQLite over the RAG
+pass's assumed pgvector for a true one-command run, and adapted its hybrid design to FTS5.
+
+## Where the AI was wrong (and how I caught it)
+Two concrete misses, both in the zero-key **mock** provider, both caught by *running the thing*
+rather than by reading the code:
+
+1. **Inconsistent "answered" + refusal text.** The first mock answer-extractor split the context
+   on `/\n(?=\[\d+\])/` and took element `[0]` — which is the empty string *before* the first
+   `[1]` marker. So it returned the refusal sentence while the pipeline still reported
+   `answered: true` with a valid citation. It looked fine in code review; the first end-to-end
+   smoke test (`curl` upload → ask) surfaced the contradiction immediately. Fix: match the body
+   *after* `[1]`, and make the refusal sentence authoritative (`answer === REFUSAL ⇒ answered:false`).
+
+2. **Over-answering out-of-scope questions.** In the browser, "Who won the 2022 World Cup?"
+   returned the late-payment-penalty answer. The mock's bag-of-words cosine was counting shared
+   *stopwords*, so an unrelated question still scored above the similarity floor. Caught by
+   deliberately asking an out-of-scope question in the UI. Fix: drop stopwords from the mock
+   embedding so cosine reflects content overlap, and raise the mock floor — now the out-of-scope
+   question correctly refuses (the eval's `REFUSE1` case locks this in).
+
+The lesson I took: the grounding/refusal path is exactly where plausible-looking code hides
+behaviour bugs, so it gets an end-to-end test and an eval gate, not just a read-through.
 
 ## Prompts that matter
 - The RAG system prompt lives in `server/src/rag.ts` (`SYSTEM_PROMPT`). It is the single most

@@ -1,0 +1,15 @@
+{
+  "name": "lens-rag",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lens — chat with your documents (RAG, grounded + cited).",
+  "scripts": {
+    "setup": "npm --prefix server install && npm --prefix web install",
+    "dev": "concurrently -n server,web -c blue,magenta \"npm --prefix server run dev\" \"npm --prefix web run dev\"",
+    "fixtures": "node server/scripts/make-fixtures.cjs",
+    "eval": "node eval/run.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.1"
+  }
+}

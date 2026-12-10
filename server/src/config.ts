@@ -17,6 +17,10 @@ export const config = {
   jwtSecret: required('JWT_SECRET', 'dev-insecure-secret-change-me'),
   dbPath: path.resolve(process.env.DB_PATH ?? './data/app.db'),
   isProd: process.env.NODE_ENV === 'production',
+  // Only mark the auth cookie `secure` when actually served over HTTPS. Keyed off an
+  // explicit flag (not NODE_ENV) so the one-command http://localhost docker run still
+  // works; set COOKIE_SECURE=true behind TLS in a real deployment.
+  cookieSecure: process.env.COOKIE_SECURE === 'true',
 
   ai: {
     provider: (process.env.AI_PROVIDER ?? 'openai') as 'openai' | 'mock',

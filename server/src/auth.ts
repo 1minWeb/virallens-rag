@@ -18,7 +18,7 @@ function setAuthCookie(res: Response, userId: string): void {
   const token = jwt.sign({ sub: userId }, config.jwtSecret, { expiresIn: '7d' });
   res.cookie(COOKIE, token, {
     httpOnly: true,
-    secure: config.isProd, // required for sameSite:'none'/https; relaxed in local dev
+    secure: config.cookieSecure, // true only behind HTTPS (see config note)
     sameSite: 'lax', // primary CSRF defense for cookie auth
     maxAge: 7 * 24 * 60 * 60 * 1000,
     path: '/',
