@@ -53,7 +53,7 @@ export function ChatPanel({
   const overLimit = input.length > MAX_CHARS;
 
   return (
-    <section className="flex w-full shrink-0 flex-col bg-canvas/40 lg:max-w-[560px]">
+    <section id="chat" className="flex w-full shrink-0 flex-col bg-canvas/40 lg:max-w-[560px]">
       <header className="glass flex items-center justify-between border-b border-line/8 px-5 py-3">
         <div className="flex items-center gap-2.5">
           <button onClick={onOpenRail} aria-label="Open documents menu" className="-ml-1 rounded-lg p-2 text-muted hover:bg-line/6 hover:text-ink md:hidden">
@@ -61,8 +61,11 @@ export function ChatPanel({
           </button>
           <LogoTile size={32} radius={12} />
           <div>
-            <h1 className="font-display text-md font-bold leading-none tracking-tightest">Lens</h1>
-            <p className="mt-1 text-2xs leading-none text-muted">Grounded in your documents</p>
+            <h1 className="relative inline-block font-display text-md font-bold leading-none tracking-tightest">
+              Lens
+              <span aria-hidden className="absolute -bottom-1 left-0 h-[2px] w-4 rounded-full bg-accent-grad" />
+            </h1>
+            <p className="mt-1.5 text-2xs leading-none text-muted">Grounded in your documents</p>
           </div>
         </div>
         <div className="flex items-center gap-1 text-xs text-muted">
