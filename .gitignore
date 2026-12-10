@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.next/
+*.log
+.env
+.env.*
+!.env.example
+data/*.db
+data/*.db-*
+uploads/
+coverage/
+.DS_Store
