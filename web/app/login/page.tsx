@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
+import { LogoTile } from '@/components/Logo';
 
 export default function AuthPage() {
   const router = useRouter();
@@ -34,9 +35,7 @@ export default function AuthPage() {
 
       <div className="relative w-full max-w-[400px] animate-scale-in">
         <div className="mb-9 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-grad text-white shadow-[0_8px_24px_-6px_rgb(var(--accent)/0.7)] ring-1 ring-white/20">
-            <LensMark />
-          </div>
+          <div className="mb-4 flex justify-center"><LogoTile size={56} radius={18} /></div>
           <h1 className="font-display text-display font-bold tracking-tightest">Lens</h1>
           <p className="mx-auto mt-1.5 max-w-[20rem] text-13 leading-relaxed text-muted">
             Chat with your documents — with a <span className="text-ink/80">source for every answer.</span>
@@ -98,10 +97,3 @@ export default function AuthPage() {
   );
 }
 
-function LensMark() {
-  return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 L21 21" />
-    </svg>
-  );
-}

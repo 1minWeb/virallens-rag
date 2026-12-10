@@ -7,6 +7,7 @@ import { Icon } from './icons';
 export function DocumentRail({
   documents, uploading, activeDocId, onOpenDoc, onUpload, onDelete,
   conversations, activeConversationId, onNewChat, onOpenConversation, onRenameConversation, onDeleteConversation,
+  mobileOpen = false, onCloseMobile,
 }: {
   documents: Doc[];
   uploading: string | null;
@@ -20,6 +21,8 @@ export function DocumentRail({
   onOpenConversation: (id: string) => void;
   onRenameConversation: (id: string, title: string) => void;
   onDeleteConversation: (id: string) => void;
+  mobileOpen?: boolean;
+  onCloseMobile?: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
@@ -37,10 +40,14 @@ export function DocumentRail({
   }
 
   return (
-    <aside className="glass hidden w-[280px] shrink-0 flex-col border-r border-line/8 md:flex">
-      <div className="flex gap-1 p-3 pb-2">
+    <>
+      {/* mobile scrim */}
+      <div onClick={onCloseMobile} className={`fixed inset-0 z-30 bg-black/40 backdrop-blur-sm transition-opacity md:hidden ${mobileOpen ? 'opacity-100' : 'pointer-events-none opacity-0'}`} />
+      <aside className={`glass fixed inset-y-0 left-0 z-40 flex w-[280px] shrink-0 flex-col border-r border-line/8 transition-transform duration-300 md:static md:translate-x-0 md:shadow-none ${mobileOpen ? 'translate-x-0 shadow-lift' : '-translate-x-full'}`}>
+      <div className="flex items-center gap-1 p-3 pb-2">
         <TabBtn label="Documents" active={tab === 'docs'} onClick={() => setTab('docs')} count={active.length} />
         <TabBtn label="Chats" active={tab === 'chats'} onClick={() => setTab('chats')} count={conversations.length} />
+        <button onClick={onCloseMobile} aria-label="Close menu" className="ml-0.5 rounded-lg p-2 text-muted hover:bg-line/6 hover:text-ink md:hidden"><Icon.X /></button>
       </div>
 
       {tab === 'docs' ? (
@@ -79,7 +86,7 @@ export function DocumentRail({
                 </span>
               </span>
               <button type="button" onClick={(e) => { e.stopPropagation(); onDelete(doc); }} aria-label={`Delete ${doc.name}`}
-                className="relative shrink-0 rounded-lg p-1.5 text-muted/60 opacity-0 transition hover:bg-danger-soft hover:text-danger focus:opacity-100 group-hover:opacity-100">
+                className="relative shrink-0 rounded-lg p-1.5 text-muted/80 opacity-0 transition hover:bg-danger-soft hover:text-danger focus:opacity-100 group-hover:opacity-100">
                 <Icon.Trash />
               </button>
             </div>
@@ -111,7 +118,7 @@ export function DocumentRail({
               className={`group mb-1 flex cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-2 transition ${
                 activeConversationId === c.id ? 'border-accent/35 bg-accent-soft/55' : 'border-transparent hover:bg-line/5'
               }`}>
-              <span className="shrink-0 text-muted/70"><Icon.Chat /></span>
+              <span className="shrink-0 text-muted/80"><Icon.Chat /></span>
               {renaming === c.id ? (
                 <input autoFocus value={renameText} onClick={(e) => e.stopPropagation()} onChange={(e) => setRenameText(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter') { onRenameConversation(c.id, renameText.trim() || c.title); setRenaming(null); } if (e.key === 'Escape') setRenaming(null); }}
@@ -121,9 +128,9 @@ export function DocumentRail({
                 <span className="min-w-0 flex-1 truncate text-sm text-ink/80">{c.title}</span>
               )}
               <button onClick={(e) => { e.stopPropagation(); setRenaming(c.id); setRenameText(c.title); }} title="Rename" aria-label="Rename conversation"
-                className="shrink-0 rounded p-1 text-muted/50 opacity-0 hover:bg-line/6 hover:text-ink focus:opacity-100 group-hover:opacity-100"><Icon.Pencil /></button>
+                className="shrink-0 rounded p-1 text-muted/75 opacity-0 hover:bg-line/6 hover:text-ink focus:opacity-100 group-hover:opacity-100"><Icon.Pencil /></button>
               <button onClick={(e) => { e.stopPropagation(); onDeleteConversation(c.id); }} title="Delete conversation" aria-label="Delete conversation"
-                className="shrink-0 rounded p-1 text-muted/50 opacity-0 hover:bg-danger-soft hover:text-danger focus:opacity-100 group-hover:opacity-100"><Icon.Trash /></button>
+                className="shrink-0 rounded p-1 text-muted/75 opacity-0 hover:bg-danger-soft hover:text-danger focus:opacity-100 group-hover:opacity-100"><Icon.Trash /></button>
             </div>
           ))}
         </div>
@@ -138,12 +145,13 @@ export function DocumentRail({
         }`}
         onClick={() => inputRef.current?.click()}
       >
-        <div className="mx-auto mb-1.5 flex h-9 w-9 items-center justify-center rounded-xl bg-accent-grad text-white shadow-[0_4px_12px_-4px_rgb(var(--accent)/0.6)]"><Icon.Upload /></div>
+        <div className="mx-auto mb-1.5 flex h-9 w-9 items-center justify-center rounded-xl bg-accent-grad text-white shadow-accent-sm"><Icon.Upload /></div>
         <p className="text-sm font-semibold text-ink">Drop PDFs or browse</p>
         <p className="mt-0.5 text-2xs text-muted">Up to 100MB each · re-upload to replace</p>
         <input ref={inputRef} type="file" accept="application/pdf" multiple className="hidden" onChange={(e) => pick(e.target.files)} />
       </div>
-    </aside>
+      </aside>
+    </>
   );
 }
 

@@ -234,26 +234,26 @@ export function PdfViewer({ doc, jump }: { doc: Doc | null; jump: JumpTarget | n
           <form onSubmit={(e) => { e.preventDefault(); go(parseInt(pageInput, 10) || 1); }} className="flex items-center gap-1">
             <input aria-label="Page number" value={pageInput} onChange={(e) => setPageInput(e.target.value.replace(/\D/g, ''))}
               className="w-10 rounded-md border border-line/12 bg-surface px-1.5 py-1 text-center tabular-nums outline-none focus:border-accent/50" />
-            <span className="text-ink/40">/ {numPages || '—'}</span>
+            <span className="text-muted">/ {numPages || '—'}</span>
           </form>
           <button aria-label="Next page" disabled={pageNum >= numPages} onClick={() => go(pageNum + 1)} className="rounded-md p-1 text-muted hover:bg-line/8 disabled:opacity-30"><Icon.ChevronRight /></button>
         </div>
 
         <div className="flex items-center gap-1">
           <button aria-label="Zoom out" onClick={() => zoom(-1)} className="rounded-md p-1 text-muted hover:bg-line/8"><Icon.ZoomOut /></button>
-          <span className="w-10 text-center tabular-nums text-ink/50">{Math.round(scale * 100)}%</span>
+          <span className="w-10 text-center tabular-nums text-muted">{Math.round(scale * 100)}%</span>
           <button aria-label="Zoom in" onClick={() => zoom(1)} className="rounded-md p-1 text-muted hover:bg-line/8"><Icon.ZoomIn /></button>
         </div>
 
         <form onSubmit={(e) => { e.preventDefault(); runSearch(query); }} className="ml-auto flex items-center gap-1 rounded-lg border border-line/12 bg-surface px-2 py-1">
           <span className="text-muted"><Icon.Search /></span>
           <input aria-label="Search in document" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find in document"
-            className="w-32 bg-transparent text-xs outline-none placeholder:text-muted/70" />
+            className="w-32 bg-transparent text-xs outline-none placeholder:text-muted/80" />
           {hits.length > 0 && (
             <>
-              <span className="text-2xs tabular-nums text-ink/40">{hitIdx + 1}/{hits.length}</span>
-              <button type="button" aria-label="Previous match" onClick={() => gotoHit(-1)} className="rounded p-0.5 text-ink/50 hover:bg-line/8"><Icon.ChevronLeft width={13} height={13} /></button>
-              <button type="button" aria-label="Next match" onClick={() => gotoHit(1)} className="rounded p-0.5 text-ink/50 hover:bg-line/8"><Icon.ChevronRight width={13} height={13} /></button>
+              <span className="text-2xs tabular-nums text-muted">{hitIdx + 1}/{hits.length}</span>
+              <button type="button" aria-label="Previous match" onClick={() => gotoHit(-1)} className="rounded p-0.5 text-muted hover:bg-line/8"><Icon.ChevronLeft width={13} height={13} /></button>
+              <button type="button" aria-label="Next match" onClick={() => gotoHit(1)} className="rounded p-0.5 text-muted hover:bg-line/8"><Icon.ChevronRight width={13} height={13} /></button>
             </>
           )}
           {query && hits.length === 0 && <span className="text-2xs text-muted">no hits</span>}
@@ -261,7 +261,7 @@ export function PdfViewer({ doc, jump }: { doc: Doc | null; jump: JumpTarget | n
       </div>
 
       {/* page surface */}
-      <div ref={scrollRef} className="relative flex-1 overflow-auto bg-line/[0.03] p-5">
+      <div ref={scrollRef} className="relative flex-1 overflow-auto bg-mat p-5">
         {status === 'loading' && (
           <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3">
             <span className="h-6 w-6 animate-spin rounded-full border-2 border-accent/30 border-t-accent" />

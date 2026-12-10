@@ -12,6 +12,7 @@ const config: Config = {
         surface: 'rgb(var(--surface) / <alpha-value>)',
         elevated: 'rgb(var(--elevated) / <alpha-value>)',
         line: 'rgb(var(--line) / <alpha-value>)',
+        mat: 'rgb(var(--mat) / <alpha-value>)',
         accent: {
           DEFAULT: 'rgb(var(--accent) / <alpha-value>)',
           2: 'rgb(var(--accent-2) / <alpha-value>)',
@@ -26,8 +27,8 @@ const config: Config = {
         '2xs': ['10.5px', '1.45'],
         xs: ['11.5px', '1.5'],
         sm: ['12.5px', '1.5'],
-        '13': ['13px', '1.55'],
-        base: ['14px', '1.6'],
+        '13': ['13px', '1.5'],
+        base: ['14px', '1.55'],
         md: ['15px', '1.5'],
         lg: ['18px', '1.35'],
         xl: ['22px', '1.25'],
@@ -45,6 +46,8 @@ const config: Config = {
         lift: '0 2px 4px rgb(var(--shadow) / 0.05), 0 14px 36px -8px rgb(var(--shadow) / 0.16), inset 0 1px 0 rgb(var(--elev-top) / var(--elev-alpha))',
         glow: '0 0 0 1px rgb(var(--accent) / 0.35), 0 8px 24px -6px rgb(var(--accent) / 0.45)',
         inset: 'inset 0 1px 0 0 rgb(255 255 255 / 0.06)',
+        'accent-sm': '0 3px 10px -3px rgb(var(--accent) / 0.55)',
+        'accent-md': '0 6px 18px -6px rgb(var(--accent) / 0.6)',
       },
       backgroundImage: {
         'accent-grad': 'linear-gradient(135deg, rgb(var(--accent)) 0%, rgb(var(--accent-2)) 100%)',

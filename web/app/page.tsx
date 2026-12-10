@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, askStream, Citation, Conversation, Doc, DownReason } from '@/lib/api';
+import { useDialog } from '@/lib/useDialog';
 import { DocumentRail } from '@/components/DocumentRail';
 import { ChatPanel, Message } from '@/components/ChatPanel';
 import { PdfViewer, JumpTarget } from '@/components/PdfViewer';
@@ -23,8 +24,10 @@ export default function Workspace() {
   const [uploading, setUploading] = useState<string | null>(null);
   const [confirmDoc, setConfirmDoc] = useState<Doc | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [railOpen, setRailOpen] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const jumpNonce = useRef(0);
+  const modalRef = useRef<HTMLDivElement>(null);
 
   const reloadDocs = useCallback(async () => {
     const { documents } = await api.listDocuments();
@@ -55,13 +58,8 @@ export default function Workspace() {
     setTimeout(() => setToast(null), 2600);
   }
 
-  // Escape closes the delete confirmation (dialog a11y).
-  useEffect(() => {
-    if (!confirmDoc) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setConfirmDoc(null); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [confirmDoc]);
+  // Accessible delete dialog: focus trap, Esc, outside-click, focus restore.
+  useDialog(!!confirmDoc, () => setConfirmDoc(null), modalRef);
 
   async function handleUpload(files: File[]) {
     for (const file of files) {
@@ -100,6 +98,7 @@ export default function Workspace() {
     try {
       const { messages: stored } = await api.getMessages(id);
       setActiveConversationId(id);
+      setRailOpen(false);
       setMessages(
         stored.map((m) => ({
           id: m.id,
@@ -169,6 +168,10 @@ export default function Workspace() {
     if (doc) setActiveDoc(doc);
     jumpNonce.current += 1;
     setJump({ docId: c.documentId, page: c.page, quote: c.quote, nonce: jumpNonce.current });
+    // On narrow screens the viewer pane is hidden — give the user the source inline.
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      flash(`Source: ${c.documentName} · page ${c.page} — widen the window to view it in the reader.`);
+    }
   }
 
   async function handleFeedback(dbId: string, rating: 'up' | 'down', reason?: DownReason, comment?: string) {
@@ -198,7 +201,9 @@ export default function Workspace() {
         documents={docs}
         uploading={uploading}
         activeDocId={activeDoc?.id ?? null}
-        onOpenDoc={(d) => setActiveDoc(d)}
+        mobileOpen={railOpen}
+        onCloseMobile={() => setRailOpen(false)}
+        onOpenDoc={(d) => { setActiveDoc(d); setRailOpen(false); }}
         onUpload={handleUpload}
         onDelete={(d) => setConfirmDoc(d)}
         conversations={conversations}
@@ -229,11 +234,12 @@ export default function Workspace() {
         onLogout={handleLogout}
         onCitation={handleCitation}
         onFeedback={handleFeedback}
+        onOpenRail={() => setRailOpen(true)}
       />
 
       {confirmDoc && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm" onClick={() => setConfirmDoc(null)}>
-          <div role="dialog" aria-modal="true" aria-label={`Delete ${confirmDoc.name}`} className="w-full max-w-sm animate-scale-in rounded-2xl border border-line/10 bg-elevated p-6 shadow-lift" onClick={(e) => e.stopPropagation()}>
+          <div ref={modalRef} role="dialog" aria-modal="true" aria-label={`Delete ${confirmDoc.name}`} className="w-full max-w-sm animate-scale-in rounded-2xl border border-line/10 bg-elevated p-6 shadow-lift" onClick={(e) => e.stopPropagation()}>
             <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-danger-soft text-danger"><Icon.Trash /></div>
             <h3 className="text-md font-semibold">Delete “{confirmDoc.name}”?</h3>
             <p className="mt-2 text-13 leading-relaxed text-muted">

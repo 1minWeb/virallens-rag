@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Citation, DownReason } from '@/lib/api';
+import { useDialog } from '@/lib/useDialog';
 import { Icon } from './icons';
 import { ThemeToggle } from './ThemeToggle';
+import { LogoTile } from './Logo';
 
 export interface Message {
   id: string;
@@ -21,7 +23,7 @@ const MAX_CHARS = 4000;
 
 export function ChatPanel({
   messages, busy, hasDocs, userEmail, scopeLabel,
-  onSend, onStop, onLogout, onCitation, onFeedback,
+  onSend, onStop, onLogout, onCitation, onFeedback, onOpenRail,
 }: {
   messages: Message[];
   busy: boolean;
@@ -33,6 +35,7 @@ export function ChatPanel({
   onLogout: () => void;
   onCitation: (c: Citation) => void;
   onFeedback: (dbId: string, rating: 'up' | 'down', reason?: DownReason, comment?: string) => void;
+  onOpenRail?: () => void;
 }) {
   const [input, setInput] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -53,9 +56,10 @@ export function ChatPanel({
     <section className="flex w-full shrink-0 flex-col bg-canvas/40 lg:max-w-[560px]">
       <header className="glass flex items-center justify-between border-b border-line/8 px-5 py-3">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent-grad text-white shadow-[0_4px_12px_-3px_rgb(var(--accent)/0.6)]">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" /></svg>
-          </span>
+          <button onClick={onOpenRail} aria-label="Open documents menu" className="-ml-1 rounded-lg p-2 text-muted hover:bg-line/6 hover:text-ink md:hidden">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+          </button>
+          <LogoTile size={32} radius={12} />
           <div>
             <h1 className="font-display text-md font-bold leading-none tracking-tightest">Lens</h1>
             <p className="mt-1 text-2xs leading-none text-muted">Grounded in your documents</p>
@@ -125,7 +129,7 @@ export function ChatPanel({
             className="max-h-36 min-h-[26px] flex-1 resize-none bg-transparent px-2.5 py-2 text-base leading-relaxed outline-none placeholder:text-muted/75 disabled:opacity-50"
           />
           {input.length > MAX_CHARS - 300 && (
-            <span className={`self-end pb-2.5 text-2xs tabular-nums ${overLimit ? 'text-danger' : 'text-muted/70'}`}>{input.length}/{MAX_CHARS}</span>
+            <span className={`self-end pb-2.5 text-2xs tabular-nums ${overLimit ? 'text-danger' : 'text-muted/80'}`}>{input.length}/{MAX_CHARS}</span>
           )}
           {busy ? (
             <button type="button" onClick={onStop} aria-label="Stop generating"
@@ -150,7 +154,7 @@ export function ChatPanel({
 function UserBubble({ text }: { text: string }) {
   return (
     <div className="flex animate-fade-up justify-end">
-      <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-accent-grad px-4 py-2.5 text-base text-white shadow-[0_6px_16px_-6px_rgb(var(--accent)/0.6)]">{text}</div>
+      <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-accent-grad px-4 py-2.5 text-base text-white shadow-accent-md">{text}</div>
     </div>
   );
 }
@@ -191,7 +195,7 @@ function Assistant({ m, onCitation, onFeedback }: {
                     className="group inline-flex items-center gap-1.5 rounded-lg border border-line/10 bg-surface px-2 py-1 text-xs text-muted shadow-sm transition hover:-translate-y-0.5 hover:border-accent/40 hover:text-accent">
                     <span className="flex h-4 w-4 items-center justify-center rounded-md bg-accent-soft text-2xs font-bold text-accent-ink group-hover:bg-accent-grad group-hover:text-white">{c.ref}</span>
                     <span className="max-w-[9rem] truncate">{c.documentName}</span>
-                    <span className="text-muted/60">· p.{c.page}</span>
+                    <span className="text-muted/80">· p.{c.page}</span>
                   </button>
                 ))}
               </>
@@ -206,8 +210,8 @@ function Assistant({ m, onCitation, onFeedback }: {
 
 function BotAvatar() {
   return (
-    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent-grad text-white shadow-[0_3px_8px_-2px_rgb(var(--accent)/0.6)]">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" /></svg>
+    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent-grad text-white shadow-accent-sm">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v3M12 18v3M5.5 5.5l2 2M16.5 16.5l2 2M3 12h3M18 12h3M5.5 18.5l2-2M16.5 7.5l2-2" opacity=".6" /><circle cx="12" cy="12" r="3.2" /></svg>
     </span>
   );
 }
@@ -231,25 +235,20 @@ function FeedbackControls({ dbId, current, onFeedback }: {
   const [reason, setReason] = useState<DownReason | null>(null);
   const [comment, setComment] = useState('');
   const [done, setDone] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
+  const popRef = useRef<HTMLDivElement>(null);
+  useDialog(open, () => setOpen(false), popRef);
 
   if (done) return <span className="ml-1 inline-flex items-center gap-1 text-2xs text-muted"><Icon.Check /> Thanks — this helps.</span>;
 
   return (
     <div className="relative ml-1 flex items-center gap-0.5">
       <button aria-label="Good answer" onClick={() => { setRating('up'); setOpen(false); onFeedback(dbId, 'up'); setDone(true); }}
-        className={`rounded-lg p-1.5 transition hover:bg-line/6 ${rating === 'up' ? 'text-accent' : 'text-muted/70 hover:text-ink'}`}><Icon.ThumbUp /></button>
+        className={`rounded-lg p-1.5 transition hover:bg-line/6 ${rating === 'up' ? 'text-accent' : 'text-muted/80 hover:text-ink'}`}><Icon.ThumbUp /></button>
       <button aria-label="Bad answer" onClick={() => { setRating('down'); setOpen((v) => !v); }}
-        className={`rounded-lg p-1.5 transition hover:bg-line/6 ${rating === 'down' ? 'text-danger' : 'text-muted/70 hover:text-ink'}`}><Icon.ThumbDown /></button>
+        className={`rounded-lg p-1.5 transition hover:bg-line/6 ${rating === 'down' ? 'text-danger' : 'text-muted/80 hover:text-ink'}`}><Icon.ThumbDown /></button>
 
       {open && (
-        <div role="dialog" aria-label="Report a problem with this answer" className="absolute left-0 top-9 z-20 w-72 animate-scale-in rounded-2xl border border-line/10 bg-elevated p-3.5 shadow-lift">
+        <div ref={popRef} role="dialog" aria-modal="true" aria-label="Report a problem with this answer" className="absolute left-0 top-9 z-20 w-72 animate-scale-in rounded-2xl border border-line/10 bg-elevated p-3.5 shadow-lift">
           <p className="mb-2.5 text-xs font-semibold text-ink/80">What went wrong?</p>
           <div className="flex flex-wrap gap-1.5">
             {DOWN_REASONS.map((r) => (
