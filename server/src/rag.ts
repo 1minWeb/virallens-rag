@@ -8,7 +8,7 @@ const FINAL_K = 6;
 // cosine below this for the TOP chunk => nothing relevant => refuse.
 // The mock provider's bag-of-words cosine lives on a lower scale than OpenAI's
 // dense embeddings, so it gets a lower floor (it's a dev/CI path, not answer-grade).
-const ABS_FLOOR = aiProviderName === 'mock' ? 0.05 : 0.3;
+const ABS_FLOOR = aiProviderName === 'mock' ? 0.12 : 0.3;
 const REL_FLOOR = 0.5; // drop chunks scoring < 0.5 * top cosine
 const RRF_K = 60;
 

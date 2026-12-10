@@ -103,12 +103,22 @@ class OpenAIProvider implements AIProvider {
 // token overlap), and answers are extractive (return the most relevant
 // retrieved context). Not production quality — a zero-config dev/CI path.
 // ---------------------------------------------------------------------------
+const MOCK_STOP = new Set(
+  'the and for are was were you your our their this that with from what which who how does did can will would should could have has had been being into over under about between'.split(
+    ' ',
+  ),
+);
+
 class MockProvider implements AIProvider {
   readonly embeddingDim = 512;
 
   private vec(text: string): number[] {
     const v = new Array(this.embeddingDim).fill(0);
-    const words = text.toLowerCase().match(/[a-z0-9]+/g) ?? [];
+    // Skip stopwords so cosine reflects CONTENT overlap — otherwise an unrelated
+    // question still scores above the floor on shared stopwords and fails to refuse.
+    const words = (text.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter(
+      (w) => w.length > 2 && !MOCK_STOP.has(w),
+    );
     for (const w of words) {
       let h = 2166136261;
       for (let i = 0; i < w.length; i++) {
