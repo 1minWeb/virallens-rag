@@ -8,6 +8,8 @@ import './db'; // open DB + run migrations on boot
 import { authRouter, requireAuth } from './auth';
 import { documentsRouter } from './documents';
 import { chatRouter } from './chat';
+import { conversationsRouter } from './conversations';
+import { warmupExtractor } from './chunking';
 
 const app = express();
 app.set('trust proxy', 1); // correct client IPs behind a proxy (rate limiting)
@@ -36,7 +38,10 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 });
 
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 30, standardHeaders: true });
-const writeLimiter = rateLimit({ windowMs: 60 * 1000, max: 40, standardHeaders: true });
+// Per-IP write budget (SEC-33). Configurable (12-factor / DEV-13) so the burst from
+// the eval/CI harness isn't throttled; default 40/min is the production guard.
+const WRITE_MAX = parseInt(process.env.WRITE_RATE_LIMIT ?? '40', 10);
+const writeLimiter = rateLimit({ windowMs: 60 * 1000, max: WRITE_MAX, standardHeaders: true });
 
 app.get('/api/health', (_req, res) =>
   res.json({ ok: true, aiProvider: aiProviderName }),
@@ -45,6 +50,7 @@ app.get('/api/health', (_req, res) =>
 app.use('/api/auth', authLimiter, authRouter);
 app.use('/api/documents', requireAuth, writeLimiter, documentsRouter);
 app.use('/api/chat', requireAuth, writeLimiter, chatRouter);
+app.use('/api/conversations', requireAuth, writeLimiter, conversationsRouter);
 
 // Global error handler — log server-side, return a generic message. Never serialize
 // exceptions/queries/rows to the client (would risk leaking another tenant's data).
@@ -54,10 +60,12 @@ app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
   console.error('[error]', err?.message ?? err);
   if (res.headersSent) return;
   const status = err?.message?.includes('File too large') ? 413 : 400;
-  res.status(status).json({ error: err?.message?.includes('File too large') ? 'File too large (max 25MB).' : 'Request failed.' });
+  res.status(status).json({ error: err?.message?.includes('File too large') ? 'File too large (max 100MB).' : 'Request failed.' });
 });
 
 app.listen(config.port, () => {
   // eslint-disable-next-line no-console
   console.log(`[server] listening on :${config.port} (AI provider: ${aiProviderName})`);
+  // Warm the PDF extractor so the first real upload doesn't absorb pdf.js cold-start.
+  warmupExtractor().catch(() => {});
 });

@@ -2,3 +2,7 @@ node_modules/
 .next/
 next-env.d.ts
 .env*
+# Generated at predev/prebuild from pdfjs-dist (see copy-pdf-worker script)
+public/pdf.worker.min.mjs
+
+*.tsbuildinfo

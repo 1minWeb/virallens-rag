@@ -16,6 +16,9 @@ export const config = {
     .map((s) => s.trim()),
   jwtSecret: required('JWT_SECRET', 'dev-insecure-secret-change-me'),
   dbPath: path.resolve(process.env.DB_PATH ?? './data/app.db'),
+  // Where original uploaded PDFs are stored so the in-app viewer can render them.
+  // Files are named by document UUID (never the user's filename) — SEC-24.
+  filesDir: path.resolve(process.env.FILES_DIR ?? './data/files'),
   isProd: process.env.NODE_ENV === 'production',
   // Only mark the auth cookie `secure` when actually served over HTTPS. Keyed off an
   // explicit flag (not NODE_ENV) so the one-command http://localhost docker run still

@@ -64,6 +64,45 @@ CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(
   user_id  UNINDEXED,
   tokenize = 'porter unicode61'
 );
+
+-- Conversation history (M-07 / FR-40). Scoped to the owning user.
+CREATE TABLE IF NOT EXISTS conversations (
+  id          TEXT PRIMARY KEY,
+  user_id     TEXT NOT NULL,
+  title       TEXT NOT NULL,
+  created_at  INTEGER NOT NULL,
+  updated_at  INTEGER NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_conversations_user ON conversations(user_id, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS messages (
+  id              TEXT PRIMARY KEY,
+  conversation_id TEXT NOT NULL,
+  user_id         TEXT NOT NULL,          -- denormalised for airtight tenant filtering
+  role            TEXT NOT NULL,          -- 'user' | 'assistant'
+  content         TEXT NOT NULL,
+  answered        INTEGER NOT NULL DEFAULT 1,
+  citations       TEXT NOT NULL DEFAULT '[]',  -- JSON array of resolved citations
+  created_at      INTEGER NOT NULL,
+  FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_messages_conversation ON messages(conversation_id, created_at);
+
+-- Answer feedback (M-17 / FB-01/02). One active rating per message (last write wins).
+CREATE TABLE IF NOT EXISTS feedback (
+  id          TEXT PRIMARY KEY,
+  message_id  TEXT NOT NULL,
+  user_id     TEXT NOT NULL,
+  rating      TEXT NOT NULL,          -- 'up' | 'down'
+  reason      TEXT,                   -- for 'down': one of the fixed reasons
+  comment     TEXT,
+  created_at  INTEGER NOT NULL,
+  FOREIGN KEY (message_id) REFERENCES messages(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_feedback_one_per_message ON feedback(message_id);
 `);
 
 // --- Embedding (de)serialisation: Float32Array <-> BLOB ---

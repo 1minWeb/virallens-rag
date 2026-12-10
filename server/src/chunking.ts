@@ -59,8 +59,7 @@ async function renderPage(pageData: any): Promise<string> {
   return ordered.join('\n');
 }
 
-/** Extract text per page. Returns one string per page (1-indexed by array order). */
-export async function extractPages(buffer: Buffer): Promise<string[]> {
+async function parseOnce(buffer: Buffer): Promise<string[]> {
   const pages: string[] = [];
   await pdfParse(buffer, {
     pagerender: async (pageData: any) => {
@@ -70,6 +69,42 @@ export async function extractPages(buffer: Buffer): Promise<string[]> {
     },
   });
   return pages;
+}
+
+/**
+ * Extract text per page. Returns one string per page (1-indexed by array order).
+ *
+ * pdf-parse (and the pdf.js it bundles) can throw on its FIRST invocation in a fresh
+ * process due to lazy worker initialisation; it is reliable thereafter. We retry with
+ * a short back-off so a cold start never costs a real upload. This also partially
+ * satisfies AI-09 (ingestion retries with back-off); the full async queue + DLQ is an
+ * ADR-tracked future item.
+ */
+export async function extractPages(buffer: Buffer): Promise<string[]> {
+  let lastErr: unknown;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      return await parseOnce(buffer);
+    } catch (err) {
+      lastErr = err;
+      await new Promise((r) => setTimeout(r, 150 * (attempt + 1)));
+    }
+  }
+  throw lastErr;
+}
+
+/** Warm pdf.js on boot so the first real upload isn't the one that eats the cold start. */
+export async function warmupExtractor(): Promise<void> {
+  // A minimal valid one-page PDF (no text) — enough to force worker init.
+  const tiny =
+    '%PDF-1.1\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n' +
+    '3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\n' +
+    'trailer<</Root 1 0 R>>\n%%EOF';
+  try {
+    await extractPages(Buffer.from(tiny, 'latin1'));
+  } catch {
+    /* best-effort warm-up; the per-upload retry is the real safety net */
+  }
 }
 
 /** Split one page's text into overlapping, size-bounded chunks. */

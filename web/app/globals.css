@@ -29,3 +29,28 @@ body {
 *::-webkit-scrollbar-thumb:hover {
   @apply bg-black/20;
 }
+
+/* --- PDF viewer: overlay the selectable text layer on the rendered canvas --- */
+.pdf-page {
+  background: #fff;
+  line-height: 1;
+}
+.pdf-page .textLayer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 1;
+}
+/* Citation highlight (amber) — persists until the next citation/search. */
+.pdf-page .textLayer .cite-hl {
+  background: rgba(245, 158, 11, 0.42);
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.55);
+  color: transparent;
+}
+/* In-document search highlight (yellow). */
+.pdf-page .textLayer .search-hl {
+  background: rgba(250, 204, 21, 0.55);
+  border-radius: 2px;
+  color: transparent;
+}

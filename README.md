@@ -1,11 +1,17 @@
 # Lens — chat with your documents
 
-Upload your PDFs and ask questions in plain language. Every answer is **grounded in your
-documents and cited** — and if the answer isn't in your files, Lens says so instead of
-guessing. Multi-user, private per account, with document versioning and real deletes.
+Upload your PDFs, **read them in an in-app viewer**, and ask questions in plain language.
+Every answer is **grounded in your documents and cited** — and **clicking a citation jumps
+the viewer to the source page and highlights the passage**. If the answer isn't in your
+files, Lens says so instead of guessing. Multi-user and private per account, with
+**conversation history**, **per-answer feedback**, document versioning, and real deletes.
 
-Built for the ViralLens take-home. TypeScript throughout — Next.js + Tailwind front end,
-Express back end.
+Built for the ViralLens take-home and extended toward the DocQ requirements
+(`docs/traceability.md` grades every requirement honestly; `docs/adr/` records the
+load-bearing decisions). TypeScript throughout — Next.js + Tailwind front end, Express
+back end.
+
+Workspace: **library · PDF viewer · chat**, three panes side by side.
 
 ---
 
@@ -51,10 +57,17 @@ npm run eval         # security + retrieval/grounding checks; non-zero exit on f
 
 ```
 Next.js (web)  ──/api proxy──▶  Express (server)  ──▶  SQLite (app.db)
-  3-pane UI                       auth · ingest · RAG        users · documents · chunks(+embeddings) · FTS5
+  library · viewer · chat         auth · ingest · RAG        users · documents · chunks(+embeddings) · FTS5
+  (PDF.js, click-to-highlight)    conversations · feedback   conversations · messages · feedback
                                       │
                                       └─▶ AI provider (OpenAI  |  mock)   embeddings + chat
 ```
+
+**Viewer.** The original PDF is stored on upload and rendered in-app with PDF.js (page
+nav, zoom, in-document search, selectable text). A citation carries its document + page +
+quote; clicking it opens that page and highlights the supporting passage — the answer and
+its proof sit side by side. (See ADR-0002 for the paged-render + base64-JSON file delivery
+choices.)
 
 **Ingestion.** Upload → parse the PDF page by page (reconstructing line/row layout from text
 positions) → chunk *within each page* (~500 tokens, ~80 overlap, never crossing a page) →

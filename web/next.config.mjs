@@ -8,6 +8,12 @@ const nextConfig = {
   async rewrites() {
     return [{ source: '/api/:path*', destination: `${API}/api/:path*` }];
   },
+  webpack: (config) => {
+    // pdfjs-dist pulls in the Node-only `canvas` package as an optional dependency;
+    // in the browser it uses the native canvas, so stub it out of the client bundle.
+    config.resolve.alias = { ...config.resolve.alias, canvas: false };
+    return config;
+  },
 };
 
 export default nextConfig;

@@ -238,6 +238,146 @@ export const chunkRepo = {
   },
 };
 
+// ---------------------------- conversations ----------------------------
+export interface ConversationRow {
+  id: string;
+  user_id: string;
+  title: string;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface MessageRow {
+  id: string;
+  conversation_id: string;
+  user_id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  answered: number;
+  citations: string; // JSON
+  created_at: number;
+}
+
+export const conversationRepo = {
+  create(userId: string, title: string): ConversationRow {
+    const now = Date.now();
+    const row: ConversationRow = {
+      id: randomUUID(),
+      user_id: userId,
+      title: title.slice(0, 120) || 'New conversation',
+      created_at: now,
+      updated_at: now,
+    };
+    db.prepare(
+      `INSERT INTO conversations (id, user_id, title, created_at, updated_at)
+       VALUES (@id, @user_id, @title, @created_at, @updated_at)`,
+    ).run(row);
+    return row;
+  },
+
+  listForUser(userId: string): ConversationRow[] {
+    return db
+      .prepare('SELECT * FROM conversations WHERE user_id = ? ORDER BY updated_at DESC')
+      .all(userId) as ConversationRow[];
+  },
+
+  getForUser(userId: string, id: string): ConversationRow | undefined {
+    return db
+      .prepare('SELECT * FROM conversations WHERE id = ? AND user_id = ?')
+      .get(id, userId) as ConversationRow | undefined;
+  },
+
+  rename(userId: string, id: string, title: string): boolean {
+    const res = db
+      .prepare('UPDATE conversations SET title = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+      .run(title.slice(0, 120) || 'Untitled', Date.now(), id, userId);
+    return res.changes === 1;
+  },
+
+  touch(userId: string, id: string): void {
+    db.prepare('UPDATE conversations SET updated_at = ? WHERE id = ? AND user_id = ?').run(
+      Date.now(),
+      id,
+      userId,
+    );
+  },
+
+  delete(userId: string, id: string): boolean {
+    // messages + feedback cascade via foreign keys.
+    const res = db.prepare('DELETE FROM conversations WHERE id = ? AND user_id = ?').run(id, userId);
+    return res.changes === 1;
+  },
+};
+
+export const messageRepo = {
+  add(
+    userId: string,
+    conversationId: string,
+    role: 'user' | 'assistant',
+    content: string,
+    answered = true,
+    citations: unknown = [],
+  ): MessageRow {
+    const row: MessageRow = {
+      id: randomUUID(),
+      conversation_id: conversationId,
+      user_id: userId,
+      role,
+      content,
+      answered: answered ? 1 : 0,
+      citations: JSON.stringify(citations ?? []),
+      created_at: Date.now(),
+    };
+    db.prepare(
+      `INSERT INTO messages (id, conversation_id, user_id, role, content, answered, citations, created_at)
+       VALUES (@id, @conversation_id, @user_id, @role, @content, @answered, @citations, @created_at)`,
+    ).run(row);
+    return row;
+  },
+
+  /** Messages for a conversation the user owns (ownership checked by the join). */
+  listForConversation(userId: string, conversationId: string): MessageRow[] {
+    return db
+      .prepare(
+        `SELECT m.* FROM messages m
+         JOIN conversations c ON c.id = m.conversation_id
+         WHERE m.conversation_id = ? AND c.user_id = ?
+         ORDER BY m.created_at ASC`,
+      )
+      .all(conversationId, userId) as MessageRow[];
+  },
+
+  getForUser(userId: string, id: string): MessageRow | undefined {
+    return db
+      .prepare('SELECT * FROM messages WHERE id = ? AND user_id = ?')
+      .get(id, userId) as MessageRow | undefined;
+  },
+};
+
+// ---------------------------- feedback ----------------------------
+export const feedbackRepo = {
+  /** Upsert the single rating for a message the user owns. */
+  set(userId: string, messageId: string, rating: 'up' | 'down', reason?: string, comment?: string): void {
+    db.prepare(
+      `INSERT INTO feedback (id, message_id, user_id, rating, reason, comment, created_at)
+       VALUES (@id, @message_id, @user_id, @rating, @reason, @comment, @created_at)
+       ON CONFLICT(message_id) DO UPDATE SET
+         rating = excluded.rating,
+         reason = excluded.reason,
+         comment = excluded.comment,
+         created_at = excluded.created_at`,
+    ).run({
+      id: randomUUID(),
+      message_id: messageId,
+      user_id: userId,
+      rating,
+      reason: reason ?? null,
+      comment: comment ?? null,
+      created_at: Date.now(),
+    });
+  },
+};
+
 /** Turn a free-text question into a safe FTS5 OR-query of its content words. */
 function toFtsQuery(q: string): string {
   const words = (q.toLowerCase().match(/[a-z0-9]{2,}/g) ?? [])

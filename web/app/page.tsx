@@ -1,51 +1,72 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { api, askStream, Citation, Doc } from '@/lib/api';
+import { api, askStream, Citation, Conversation, Doc, DownReason } from '@/lib/api';
 import { DocumentRail } from '@/components/DocumentRail';
 import { ChatPanel, Message } from '@/components/ChatPanel';
-import { SourcePanel } from '@/components/SourcePanel';
+import { PdfViewer, JumpTarget } from '@/components/PdfViewer';
 
 export default function Workspace() {
   const router = useRouter();
   const [email, setEmail] = useState<string | null>(null);
   const [docs, setDocs] = useState<Doc[]>([]);
+  const [activeDoc, setActiveDoc] = useState<Doc | null>(null);
+  const [jump, setJump] = useState<JumpTarget | null>(null);
+
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState<string | null>(null);
-  const [citations, setCitations] = useState<Citation[]>([]);
-  const [activeRef, setActiveRef] = useState<number | null>(null);
   const [confirmDoc, setConfirmDoc] = useState<Doc | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const jumpNonce = useRef(0);
 
   const reloadDocs = useCallback(async () => {
     const { documents } = await api.listDocuments();
     setDocs(documents);
+    return documents;
+  }, []);
+  const reloadConversations = useCallback(async () => {
+    const { conversations } = await api.listConversations();
+    setConversations(conversations);
   }, []);
 
   useEffect(() => {
     api
       .me()
-      .then(({ user }) => { setEmail(user.email); reloadDocs(); })
+      .then(async ({ user }) => {
+        setEmail(user.email);
+        const documents = await reloadDocs();
+        await reloadConversations();
+        // Open the most recent document in the viewer by default.
+        const firstActive = documents.find((d) => d.status === 'active');
+        if (firstActive) setActiveDoc(firstActive);
+      })
       .catch(() => router.replace('/login'));
-  }, [router, reloadDocs]);
+  }, [router, reloadDocs, reloadConversations]);
 
   function flash(msg: string) {
     setToast(msg);
     setTimeout(() => setToast(null), 2600);
   }
 
-  async function handleUpload(file: File) {
-    setUploading(file.name);
-    try {
-      await api.uploadDocument(file);
-      await reloadDocs();
-      flash(`“${file.name.replace(/\.pdf$/i, '')}” is ready. Answers will use it.`);
-    } catch (err: any) {
-      flash(err.message || 'Upload failed.');
-    } finally {
-      setUploading(null);
+  async function handleUpload(files: File[]) {
+    for (const file of files) {
+      setUploading(file.name);
+      try {
+        const doc = await api.uploadDocument(file);
+        const documents = await reloadDocs();
+        setActiveDoc(documents.find((d) => d.id === doc.id) ?? doc);
+        flash(`“${file.name.replace(/\.pdf$/i, '')}” is ready. Answers will use it.`);
+      } catch (err: any) {
+        flash(err.message || 'Upload failed.');
+      } finally {
+        setUploading(null);
+      }
     }
   }
 
@@ -53,10 +74,35 @@ export default function Workspace() {
     setConfirmDoc(null);
     try {
       await api.deleteDocument(doc.id);
-      await reloadDocs();
+      const documents = await reloadDocs();
+      if (activeDoc?.id === doc.id) setActiveDoc(documents.find((d) => d.status === 'active') ?? null);
       flash('Deleted. The file, its text, and its embeddings are gone for good.');
     } catch (err: any) {
       flash(err.message || 'Delete failed.');
+    }
+  }
+
+  function handleNewChat() {
+    setActiveConversationId(null);
+    setMessages([]);
+  }
+
+  async function handleOpenConversation(id: string) {
+    try {
+      const { messages: stored } = await api.getMessages(id);
+      setActiveConversationId(id);
+      setMessages(
+        stored.map((m) => ({
+          id: m.id,
+          dbId: m.id,
+          role: m.role,
+          text: m.content,
+          answered: m.answered,
+          citations: m.citations,
+        })),
+      );
+    } catch {
+      flash('Could not open that conversation.');
     }
   }
 
@@ -69,28 +115,60 @@ export default function Workspace() {
       { id: aid, role: 'assistant', text: '', streaming: true },
     ]);
     setBusy(true);
-    setActiveRef(null);
+
+    const controller = new AbortController();
+    abortRef.current = controller;
     try {
-      const { answered, citations: cites } = await askStream(question, (tok) => {
-        setMessages((m) => m.map((msg) => (msg.id === aid ? { ...msg, text: msg.text + tok } : msg)));
+      const res = await askStream(question, {
+        conversationId: activeConversationId,
+        signal: controller.signal,
+        onMeta: ({ conversationId }) => {
+          setActiveConversationId(conversationId);
+          reloadConversations();
+        },
+        onToken: (tok) => {
+          setMessages((m) => m.map((msg) => (msg.id === aid ? { ...msg, text: msg.text + tok } : msg)));
+        },
       });
       setMessages((m) =>
-        m.map((msg) => (msg.id === aid ? { ...msg, streaming: false, answered, citations: cites } : msg)),
+        m.map((msg) =>
+          msg.id === aid ? { ...msg, streaming: false, answered: res.answered, citations: res.citations, dbId: res.messageId } : msg,
+        ),
       );
-      setCitations(answered ? cites : []);
+      reloadConversations();
     } catch (err: any) {
-      setMessages((m) =>
-        m.map((msg) => (msg.id === aid ? { ...msg, streaming: false, answered: true, text: `⚠️ ${err.message}` } : msg)),
-      );
+      if (controller.signal.aborted) {
+        // Stopped by the user — keep whatever streamed so far, just end the stream.
+        setMessages((m) => m.map((msg) => (msg.id === aid ? { ...msg, streaming: false, answered: true } : msg)));
+      } else {
+        setMessages((m) =>
+          m.map((msg) => (msg.id === aid ? { ...msg, streaming: false, answered: true, text: `⚠️ ${err.message}` } : msg)),
+        );
+      }
     } finally {
       setBusy(false);
+      abortRef.current = null;
     }
   }
 
-  function handleCitationClick(ref: number) {
-    setActiveRef(null);
-    // restart the pulse animation even if the same chip is clicked again
-    requestAnimationFrame(() => setActiveRef(ref));
+  function handleStop() {
+    abortRef.current?.abort();
+  }
+
+  function handleCitation(c: Citation) {
+    const doc = docs.find((d) => d.id === c.documentId);
+    if (doc) setActiveDoc(doc);
+    jumpNonce.current += 1;
+    setJump({ docId: c.documentId, page: c.page, quote: c.quote, nonce: jumpNonce.current });
+  }
+
+  async function handleFeedback(dbId: string, rating: 'up' | 'down', reason?: DownReason, comment?: string) {
+    setMessages((m) => m.map((msg) => (msg.dbId === dbId ? { ...msg, feedback: rating } : msg)));
+    try {
+      await api.sendFeedback(dbId, rating, reason, comment);
+    } catch {
+      flash('Could not save feedback.');
+    }
   }
 
   async function handleLogout() {
@@ -102,19 +180,45 @@ export default function Workspace() {
     return <div className="flex h-screen items-center justify-center text-sm text-ink/40">Loading…</div>;
   }
 
+  const activeCount = docs.filter((d) => d.status === 'active').length;
+  const scopeLabel = activeCount === 0 ? 'No documents yet' : `All your documents (${activeCount})`;
+
   return (
     <main className="flex h-screen overflow-hidden">
-      <DocumentRail documents={docs} uploading={uploading} onUpload={handleUpload} onDelete={(d) => setConfirmDoc(d)} />
+      <DocumentRail
+        documents={docs}
+        uploading={uploading}
+        activeDocId={activeDoc?.id ?? null}
+        onOpenDoc={(d) => setActiveDoc(d)}
+        onUpload={handleUpload}
+        onDelete={(d) => setConfirmDoc(d)}
+        conversations={conversations}
+        activeConversationId={activeConversationId}
+        onNewChat={handleNewChat}
+        onOpenConversation={handleOpenConversation}
+        onRenameConversation={(id, title) => api.renameConversation(id, title).then(reloadConversations).catch(() => {})}
+        onDeleteConversation={(id) =>
+          api.deleteConversation(id).then(() => {
+            if (activeConversationId === id) handleNewChat();
+            reloadConversations();
+          }).catch(() => {})
+        }
+      />
+
+      <PdfViewer doc={activeDoc} jump={jump} />
+
       <ChatPanel
         messages={messages}
         busy={busy}
-        hasDocs={docs.some((d) => d.status === 'active')}
+        hasDocs={activeCount > 0}
         userEmail={email}
+        scopeLabel={scopeLabel}
         onSend={handleSend}
+        onStop={handleStop}
         onLogout={handleLogout}
-        onCitationClick={handleCitationClick}
+        onCitation={handleCitation}
+        onFeedback={handleFeedback}
       />
-      <SourcePanel citations={citations} activeRef={activeRef} />
 
       {confirmDoc && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={() => setConfirmDoc(null)}>

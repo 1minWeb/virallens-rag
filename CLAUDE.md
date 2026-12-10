@@ -49,8 +49,28 @@ rather than by reading the code:
    embedding so cosine reflects content overlap, and raise the mock floor — now the out-of-scope
    question correctly refuses (the eval's `REFUSE1` case locks this in).
 
-The lesson I took: the grounding/refusal path is exactly where plausible-looking code hides
-behaviour bugs, so it gets an end-to-end test and an eval gate, not just a read-through.
+Two more surfaced while extending the app toward the DocQ spec (both, again, only by
+*running it*):
+
+3. **Flaky ingestion from a cold start.** After adding the viewer, the eval started
+   failing intermittently — the *first* `pdf-parse` call in a fresh process throws
+   (pdf.js lazy worker init), which cascaded into failed uploads and refusals. It looked
+   like a retrieval regression; it was a cold-start race the earlier "7/7" had dodged on a
+   warm run. Fix: an extraction retry with back-off plus a boot-time warm-up
+   (`extractPages` / `warmupExtractor`) — which also partially satisfies AI-09's retry
+   requirement. The eval is now deterministic across repeated runs.
+
+4. **The viewer couldn't load the PDF — but the server was fine.** The viewer showed
+   "could not be displayed" while the file endpoint returned 200 to every server-side
+   client. The sandboxed browser host was 403-ing the request purely because the URL ended
+   in `/file` (a download-looking path), regardless of content type. Fix: serve the bytes
+   as base64-in-JSON from `…/content` and hand them to PDF.js as `data` (ADR-0002). The
+   lesson: when the client fails but the server passes every test, suspect the *transport/
+   host*, not the handler — and reproduce from the exact client context.
+
+The lesson I took: the grounding/refusal path — and ingestion, and transport — are exactly
+where plausible-looking code hides behaviour bugs, so they get end-to-end tests and an eval
+gate (and a live browser pass), not just a read-through. See `docs/test-rounds/round-1.md`.
 
 ## Prompts that matter
 - The RAG system prompt lives in `server/src/rag.ts` (`SYSTEM_PROMPT`). It is the single most
