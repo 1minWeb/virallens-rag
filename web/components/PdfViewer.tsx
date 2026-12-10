@@ -230,13 +230,13 @@ export function PdfViewer({ doc, jump }: { doc: Doc | null; jump: JumpTarget | n
       {/* toolbar */}
       <div className="glass flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line/8 px-3 py-2.5 text-xs">
         <div className="flex items-center gap-1">
-          <button aria-label="Previous page" disabled={pageNum <= 1} onClick={() => go(pageNum - 1)} className="rounded-md p-1 text-muted hover:bg-line/8 disabled:opacity-30"><Icon.ChevronLeft /></button>
+          <button aria-label="Previous page" disabled={pageNum <= 1} onClick={() => go(pageNum - 1)} className="rounded-md p-1 text-muted hover:bg-line/8 disabled:opacity-45"><Icon.ChevronLeft /></button>
           <form onSubmit={(e) => { e.preventDefault(); go(parseInt(pageInput, 10) || 1); }} className="flex items-center gap-1">
             <input aria-label="Page number" value={pageInput} onChange={(e) => setPageInput(e.target.value.replace(/\D/g, ''))}
               className="w-10 rounded-md border border-line/12 bg-surface px-1.5 py-1 text-center tabular-nums outline-none focus:border-accent/50" />
             <span className="text-muted">/ {numPages || '—'}</span>
           </form>
-          <button aria-label="Next page" disabled={pageNum >= numPages} onClick={() => go(pageNum + 1)} className="rounded-md p-1 text-muted hover:bg-line/8 disabled:opacity-30"><Icon.ChevronRight /></button>
+          <button aria-label="Next page" disabled={pageNum >= numPages} onClick={() => go(pageNum + 1)} className="rounded-md p-1 text-muted hover:bg-line/8 disabled:opacity-45"><Icon.ChevronRight /></button>
         </div>
 
         <div className="flex items-center gap-1">

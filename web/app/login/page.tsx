@@ -35,8 +35,11 @@ export default function AuthPage() {
 
       <div className="relative w-full max-w-[400px] animate-scale-in">
         <div className="mb-9 text-center">
-          <div className="mb-4 flex justify-center"><LogoTile size={56} radius={18} /></div>
-          <h1 className="font-display text-display font-bold tracking-tightest">Lens</h1>
+          <div className="mb-4 flex justify-center"><LogoTile size={56} radius={18} animated /></div>
+          <h1 className="relative inline-block font-display text-display font-bold tracking-tightest">
+            Lens
+            <span aria-hidden className="absolute -bottom-1.5 left-1/2 h-[3px] w-7 -translate-x-1/2 rounded-full bg-accent-grad" />
+          </h1>
           <p className="mx-auto mt-1.5 max-w-[20rem] text-13 leading-relaxed text-muted">
             Chat with your documents — with a <span className="text-ink/80">source for every answer.</span>
           </p>

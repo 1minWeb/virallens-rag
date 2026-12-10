@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { Conversation, Doc } from '@/lib/api';
+import { useDialog } from '@/lib/useDialog';
 import { Icon } from './icons';
 
 export function DocumentRail({
@@ -25,6 +26,9 @@ export function DocumentRail({
   onCloseMobile?: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const asideRef = useRef<HTMLElement>(null);
+  // Focus-trap the drawer only while it's open as a mobile overlay.
+  useDialog(mobileOpen, () => onCloseMobile?.(), asideRef);
   const [dragOver, setDragOver] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [tab, setTab] = useState<'docs' | 'chats'>('docs');
@@ -43,7 +47,7 @@ export function DocumentRail({
     <>
       {/* mobile scrim */}
       <div onClick={onCloseMobile} className={`fixed inset-0 z-30 bg-black/40 backdrop-blur-sm transition-opacity md:hidden ${mobileOpen ? 'opacity-100' : 'pointer-events-none opacity-0'}`} />
-      <aside className={`glass fixed inset-y-0 left-0 z-40 flex w-[280px] shrink-0 flex-col border-r border-line/8 transition-transform duration-300 md:static md:translate-x-0 md:shadow-none ${mobileOpen ? 'translate-x-0 shadow-lift' : '-translate-x-full'}`}>
+      <aside ref={asideRef} aria-label="Documents and chats" className={`glass fixed inset-y-0 left-0 z-40 flex w-[280px] shrink-0 flex-col border-r border-line/8 transition-transform duration-300 md:static md:translate-x-0 md:shadow-none ${mobileOpen ? 'translate-x-0 shadow-lift' : '-translate-x-full'}`}>
       <div className="flex items-center gap-1 p-3 pb-2">
         <TabBtn label="Documents" active={tab === 'docs'} onClick={() => setTab('docs')} count={active.length} />
         <TabBtn label="Chats" active={tab === 'chats'} onClick={() => setTab('chats')} count={conversations.length} />

@@ -59,6 +59,9 @@ const config: Config = {
         'pulse-ring': { '0%': { boxShadow: '0 0 0 0 rgb(var(--accent) / 0.5)' }, '100%': { boxShadow: '0 0 0 10px rgb(var(--accent) / 0)' } },
         float: { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-5px)' } },
         'cite-flash': { '0%': { backgroundColor: 'rgb(var(--accent) / 0.45)' }, '100%': { backgroundColor: 'rgb(var(--accent) / 0.14)' } },
+        // Signature brand moment: the aperture "focuses" into sharpness on load.
+        'focus-in': { '0%': { opacity: '0', filter: 'blur(5px)', transform: 'scale(1.25)' }, '60%': { filter: 'blur(0)' }, '100%': { opacity: '1', filter: 'blur(0)', transform: 'scale(1)' } },
+        'focus-ring': { '0%': { transform: 'scale(0.6)', opacity: '0.7' }, '100%': { transform: 'scale(1.9)', opacity: '0' } },
       },
       animation: {
         'fade-up': 'fade-up 0.3s cubic-bezier(0.22,1,0.36,1)',
@@ -67,6 +70,8 @@ const config: Config = {
         'pulse-ring': 'pulse-ring 1.5s ease-out infinite',
         float: 'float 6s ease-in-out infinite',
         'cite-flash': 'cite-flash 1.4s ease-out forwards',
+        'focus-in': 'focus-in 0.6s cubic-bezier(0.22,1,0.36,1) both',
+        'focus-ring': 'focus-ring 1.8s ease-out',
       },
     },
   },

@@ -254,7 +254,7 @@ export default function Workspace() {
       )}
 
       {toast && (
-        <div className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 animate-fade-up items-center gap-2 rounded-full border border-line/10 bg-elevated px-4 py-2.5 text-sm font-medium text-ink shadow-lift">
+        <div role="status" aria-live="polite" className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 animate-fade-up items-center gap-2 rounded-full border border-line/10 bg-elevated px-4 py-2.5 text-sm font-medium text-ink shadow-lift">
           <span className="h-1.5 w-1.5 rounded-full bg-accent" />{toast}
         </div>
       )}

@@ -1,11 +1,10 @@
-// Lens brand system. The mark is an aperture/lens — concentric focal rings with a
-// bright focal point and a "source ray", distinct from a generic search magnifier.
-// Used ONLY as the brand (login + app header); other surfaces use their own glyphs.
+// Lens brand system. The mark is an aperture/lens — an eye-shaped lens with a focal
+// pupil, catchlight, and source ray — distinct from a generic search magnifier.
+// Signature moment: on the login lockup the aperture "focuses" into sharpness.
 
-export function LensGlyph({ size = 24, stroke = 2 }: { size?: number; stroke?: number }) {
+export function LensGlyph({ size = 24, stroke = 2, animated = false }: { size?: number; stroke?: number; animated?: boolean }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      {/* aperture lens: an eye-shaped lens with a focal pupil + a source ray */}
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={animated ? 'animate-focus-in' : undefined}>
       <path d="M2.6 12C6 7.2 18 7.2 21.4 12C18 16.8 6 16.8 2.6 12Z" strokeWidth={stroke} />
       <circle cx="12" cy="12" r="3.1" fill="currentColor" stroke="none" />
       <circle cx="10.7" cy="10.8" r="0.95" fill="#fff" fillOpacity="0.9" stroke="none" />
@@ -14,22 +13,28 @@ export function LensGlyph({ size = 24, stroke = 2 }: { size?: number; stroke?: n
   );
 }
 
-export function LogoTile({ size = 32, radius = 12 }: { size?: number; radius?: number }) {
+export function LogoTile({ size = 32, radius = 12, animated = false }: { size?: number; radius?: number; animated?: boolean }) {
   return (
     <span
-      className="relative inline-flex items-center justify-center bg-accent-grad text-white ring-1 ring-white/15"
-      style={{ width: size, height: size, borderRadius: radius, boxShadow: '0 6px 16px -6px rgb(var(--accent) / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.25)' }}
+      className="group relative inline-flex items-center justify-center bg-accent-grad text-white shadow-accent-md ring-1 ring-white/15"
+      style={{ width: size, height: size, borderRadius: radius }}
     >
-      <LensGlyph size={Math.round(size * 0.56)} stroke={2} />
+      {/* a focal ring that blooms once on hover — a recurring brand motif */}
+      <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] ring-2 ring-white/40 opacity-0 group-hover:animate-focus-ring" />
+      <LensGlyph size={Math.round(size * 0.56)} stroke={2} animated={animated} />
     </span>
   );
 }
 
-export function Wordmark({ tileSize = 32 }: { tileSize?: number }) {
+export function Wordmark({ tileSize = 32, animated = false }: { tileSize?: number; animated?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2.5">
-      <LogoTile size={tileSize} />
-      <span className="font-display text-lg font-bold leading-none tracking-tightest">Lens</span>
+      <LogoTile size={tileSize} animated={animated} />
+      <span className="relative font-display text-lg font-bold leading-none tracking-tightest">
+        Lens
+        {/* signature focal accent — a gradient 'focus bar' under the wordmark */}
+        <span aria-hidden className="absolute -bottom-1 left-0 h-[2px] w-5 rounded-full bg-accent-grad" />
+      </span>
     </span>
   );
 }
