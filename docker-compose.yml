@@ -16,7 +16,9 @@ services:
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       - CHAT_MODEL=${CHAT_MODEL:-gpt-4o-mini}
       - EMBEDDING_MODEL=${EMBEDDING_MODEL:-text-embedding-3-small}
-      - JWT_SECRET=${JWT_SECRET:-please-change-this-in-production}
+      # Unset by default → the server mints a random ephemeral secret (no publicly-known
+      # key is ever valid). Set JWT_SECRET in a .env file to persist sessions across restarts.
+      - JWT_SECRET=${JWT_SECRET:-}
       - WEB_ORIGIN=http://localhost:3000
       - COOKIE_SECURE=false
       - DB_PATH=/app/data/app.db

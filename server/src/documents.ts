@@ -91,16 +91,19 @@ documentsRouter.post(
         tokens: c.tokens,
       }));
 
-      // Atomic: insert chunks + FTS, supersede old active version, flip to active.
-      chunkRepo.commitIngestion(userId, doc.id, name, pages.length, chunkInputs);
-      // Persist the original bytes only AFTER a successful commit, so a failed ingest
-      // never leaves an orphan file.
+      // Persist the original bytes BEFORE the version-flip commit. If this write fails,
+      // the previous active version is untouched (commitIngestion hasn't run), so a
+      // document is never left with zero active versions.
       fs.writeFileSync(filePath(doc.id), file.buffer);
+      // Atomic: insert chunks + FTS, supersede old active version, flip to active.
+      // If this throws, the transaction rolls back (old version stays active).
+      chunkRepo.commitIngestion(userId, doc.id, name, pages.length, chunkInputs);
     } catch (err) {
-      // Ingestion failed → remove the half-built 'ingesting' doc so the previous
-      // active version keeps serving and nothing partial is left behind.
+      // Ingestion failed → remove the half-built 'ingesting' doc AND its bytes so the
+      // previous active version keeps serving and nothing partial is left behind.
       documentRepo.delete(userId, doc.id);
-      return res.status(502).json({ error: 'Failed to index the document (embedding provider error).' });
+      fs.rmSync(filePath(doc.id), { force: true });
+      return res.status(502).json({ error: 'Failed to index the document.' });
     }
 
     res.status(201).json({ document: documentRepo.getForUser(userId, doc.id) });

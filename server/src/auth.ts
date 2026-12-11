@@ -56,7 +56,9 @@ authRouter.post('/signup', async (req: Request, res: Response) => {
     return res.status(400).json({ error: 'Password must be at least 8 characters.' });
   }
   if (userRepo.findByEmail(email)) {
-    // Generic message; don't confirm which emails are registered.
+    // Signup necessarily reveals that an email is taken (the user must know to sign in
+    // instead) — a standard UX tradeoff. The anti-enumeration guarantee lives on the
+    // LOGIN path (constant-time, identical response whether or not the email exists).
     return res.status(409).json({ error: 'That email is already registered.' });
   }
   const hash = await bcrypt.hash(password, BCRYPT_COST);

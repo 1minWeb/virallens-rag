@@ -1,12 +1,31 @@
 import dotenv from 'dotenv';
 import path from 'path';
+import crypto from 'crypto';
 
 dotenv.config();
 
-function required(name: string, fallback?: string): string {
-  const v = process.env[name] ?? fallback;
-  if (v === undefined) throw new Error(`Missing required env var: ${name}`);
-  return v;
+// Known weak/placeholder secrets that must never be accepted — especially in production,
+// where a shipped default would let anyone forge any user's session (defeating isolation).
+const WEAK_SECRETS = new Set([
+  'dev-insecure-secret-change-me',
+  'please-change-this-in-production',
+  'change-me',
+  'secret',
+]);
+
+function resolveJwtSecret(): string {
+  const v = process.env.JWT_SECRET;
+  // An explicit known-placeholder is a deployment mistake — refuse it outright, in any
+  // environment. Someone chose it; it must not be allowed to sign real sessions.
+  if (v && WEAK_SECRETS.has(v)) {
+    throw new Error('JWT_SECRET is set to a known placeholder — set a strong, unique value (refusing to start).');
+  }
+  if (v) return v;
+  // Unset (incl. zero-config Docker): mint a random ephemeral secret so no publicly-known
+  // key is ever valid. Sessions reset on restart — set JWT_SECRET to persist them.
+  // eslint-disable-next-line no-console
+  console.warn('[config] JWT_SECRET not set — using a random ephemeral secret (sessions reset on restart). Set JWT_SECRET to persist sessions.');
+  return crypto.randomBytes(32).toString('hex');
 }
 
 export const config = {
@@ -14,7 +33,7 @@ export const config = {
   webOrigins: (process.env.WEB_ORIGIN ?? 'http://localhost:3000')
     .split(',')
     .map((s) => s.trim()),
-  jwtSecret: required('JWT_SECRET', 'dev-insecure-secret-change-me'),
+  jwtSecret: resolveJwtSecret(),
   dbPath: path.resolve(process.env.DB_PATH ?? './data/app.db'),
   // Where original uploaded PDFs are stored so the in-app viewer can render them.
   // Files are named by document UUID (never the user's filename) — SEC-24.
