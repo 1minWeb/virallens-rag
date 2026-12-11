@@ -23,13 +23,14 @@ const EXAMPLES = ['Summarize this document', 'What are the key dates or deadline
 const MAX_CHARS = 4000;
 
 export function ChatPanel({
-  messages, busy, hasDocs, scopeLabel,
+  messages, busy, hasDocs, scopeLabel, stats,
   onSend, onStop, onCitation, onFeedback, onOpenRail,
 }: {
   messages: Message[];
   busy: boolean;
   hasDocs: boolean;
   scopeLabel: string;
+  stats: { documents: number; pages: number; conversations: number };
   onSend: (q: string) => void;
   onStop: () => void;
   onCitation: (c: Citation) => void;
@@ -90,6 +91,13 @@ export function ChatPanel({
                   ? 'Every answer is grounded in your files and cited. Click a citation to jump to the exact page.'
                   : 'Upload a PDF on the left, then ask away.'}
               </p>
+              {hasDocs && (
+                <div className="mx-auto mt-6 grid max-w-md grid-cols-3 gap-2.5">
+                  <StatCard label="Documents" value={stats.documents} />
+                  <StatCard label="Pages" value={stats.pages} />
+                  <StatCard label="Conversations" value={stats.conversations} />
+                </div>
+              )}
               {hasDocs && (
                 <div className="mt-5 flex flex-wrap justify-center gap-2">
                   {EXAMPLES.map((ex) => (
@@ -152,6 +160,16 @@ export function ChatPanel({
         </p>
       </div>
     </section>
+  );
+}
+
+// Miakito-style metric card: a soft-bordered tile with a small label and a big number.
+function StatCard({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="rounded-2xl border border-line/8 bg-surface px-3.5 py-3 text-left shadow-card">
+      <div className="text-2xs font-medium text-muted">{label}</div>
+      <div className="mt-1 font-display text-xl font-bold tabular-nums leading-none text-ink">{value}</div>
+    </div>
   );
 }
 

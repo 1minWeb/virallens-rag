@@ -231,6 +231,11 @@ export default function Workspace() {
         busy={busy}
         hasDocs={activeCount > 0}
         scopeLabel={scopeLabel}
+        stats={{
+          documents: activeCount,
+          pages: docs.filter((d) => d.status === 'active').reduce((s, d) => s + (d.pages || 0), 0),
+          conversations: conversations.length,
+        }}
         onSend={handleSend}
         onStop={handleStop}
         onCitation={handleCitation}

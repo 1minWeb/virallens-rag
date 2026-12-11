@@ -93,8 +93,9 @@ export function DocumentRail({
               <span className={`relative mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${activeDocId === doc.id ? 'bg-accent-grad text-white' : 'bg-accent-soft text-accent-ink'}`}><Icon.Doc width={15} height={15} /></span>
               <span className="relative min-w-0 flex-1 pointer-events-none">
                 <span className="block truncate text-13 font-semibold text-ink">{doc.name}</span>
-                <span className="mt-0.5 flex items-center gap-1.5 text-2xs text-muted">
-                  {doc.pages} pages
+                <span className="mt-1 flex items-center gap-1.5 text-2xs text-muted">
+                  <span className="pill pill-ok text-[10px]"><span className="h-1.5 w-1.5 rounded-full bg-ok" />ready</span>
+                  <span>{doc.pages} pages</span>
                   {doc.version > 1 && <span className="rounded bg-accent-soft px-1.5 py-0.5 text-2xs font-semibold text-accent-ink">v{doc.version}</span>}
                 </span>
               </span>
