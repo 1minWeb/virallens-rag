@@ -109,30 +109,111 @@ const MOCK_STOP = new Set(
   ),
 );
 
-class MockProvider implements AIProvider {
-  readonly embeddingDim = 512;
+const MOCK_EMBED_DIM = 512;
 
-  private vec(text: string): number[] {
-    const v = new Array(this.embeddingDim).fill(0);
-    // Skip stopwords so cosine reflects CONTENT overlap — otherwise an unrelated
-    // question still scores above the floor on shared stopwords and fails to refuse.
-    const words = (text.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter(
-      (w) => w.length > 2 && !MOCK_STOP.has(w),
-    );
-    for (const w of words) {
-      let h = 2166136261;
-      for (let i = 0; i < w.length; i++) {
-        h ^= w.charCodeAt(i);
-        h = Math.imul(h, 16777619);
-      }
-      v[Math.abs(h) % this.embeddingDim] += 1;
+// Deterministic bag-of-words hash embedding, shared by the mock provider and used as the
+// zero-key retrieval fallback for the Anthropic provider (which has no embeddings API).
+function mockVec(text: string): number[] {
+  const v = new Array(MOCK_EMBED_DIM).fill(0);
+  const words = (text.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter(
+    (w) => w.length > 2 && !MOCK_STOP.has(w),
+  );
+  for (const w of words) {
+    let h = 2166136261;
+    for (let i = 0; i < w.length; i++) {
+      h ^= w.charCodeAt(i);
+      h = Math.imul(h, 16777619);
     }
-    const norm = Math.sqrt(v.reduce((s, x) => s + x * x, 0)) || 1;
-    return v.map((x) => x / norm);
+    v[Math.abs(h) % MOCK_EMBED_DIM] += 1;
   }
+  const norm = Math.sqrt(v.reduce((s, x) => s + x * x, 0)) || 1;
+  return v.map((x) => x / norm);
+}
+
+// ---------------------------------------------------------------------------
+// Anthropic / Claude provider — real answer synthesis via the Messages API.
+// Raw fetch (matching OpenAIProvider's no-SDK house style). Anthropic has no
+// embeddings endpoint, so embeddings come from OpenAI when a key is present,
+// else the deterministic mock embedder — answers are real Claude either way.
+// NOTE: `temperature` is intentionally omitted — Opus 4.8 rejects it with a 400.
+// ---------------------------------------------------------------------------
+class AnthropicProvider implements AIProvider {
+  private readonly openaiEmbed = Boolean(config.ai.openaiKey);
+  readonly embeddingDim = this.openaiEmbed ? 1536 : MOCK_EMBED_DIM;
 
   async embed(texts: string[]): Promise<number[][]> {
-    return texts.map((t) => this.vec(t));
+    if (!this.openaiEmbed) return texts.map((t) => mockVec(t));
+    const out: number[][] = [];
+    const BATCH = 96;
+    for (let i = 0; i < texts.length; i += BATCH) {
+      const res = await fetch(`${config.ai.openaiBaseUrl}/embeddings`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${config.ai.openaiKey}` },
+        body: JSON.stringify({ model: config.ai.embeddingModel, input: texts.slice(i, i + BATCH) }),
+      });
+      if (!res.ok) throw new Error(`embeddings failed: ${res.status} ${await res.text()}`);
+      const json = (await res.json()) as { data: { embedding: number[] }[] };
+      for (const d of json.data) out.push(d.embedding);
+    }
+    return out;
+  }
+
+  async answer(system: string, user: string, onToken: (t: string) => void): Promise<string> {
+    const res = await fetch(`${config.ai.anthropicBaseUrl}/v1/messages`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': config.ai.anthropicKey,
+        'anthropic-version': '2023-06-01',
+      },
+      body: JSON.stringify({
+        model: config.ai.anthropicModel,
+        max_tokens: config.ai.anthropicMaxTokens,
+        stream: true,
+        system,
+        messages: [{ role: 'user', content: user }],
+      }),
+    });
+    if (!res.ok || !res.body) throw new Error(`chat failed: ${res.status} ${await res.text()}`);
+
+    let full = '';
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() ?? '';
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith('data:')) continue;
+        const data = trimmed.slice(5).trim();
+        try {
+          const evt = JSON.parse(data);
+          // Streamed text arrives as content_block_delta → delta.text_delta.
+          if (evt?.type === 'content_block_delta' && evt?.delta?.type === 'text_delta') {
+            const token = evt.delta.text;
+            if (token) {
+              full += token;
+              onToken(token);
+            }
+          }
+        } catch {
+          /* ignore keep-alive / partial frames */
+        }
+      }
+    }
+    return full;
+  }
+}
+
+class MockProvider implements AIProvider {
+  readonly embeddingDim = MOCK_EMBED_DIM;
+
+  async embed(texts: string[]): Promise<number[][]> {
+    return texts.map((t) => mockVec(t));
   }
 
   async answer(_system: string, user: string, onToken: (t: string) => void): Promise<string> {
@@ -154,7 +235,17 @@ class MockProvider implements AIProvider {
   }
 }
 
-export const ai: AIProvider =
-  config.ai.provider === 'mock' ? new MockProvider() : new OpenAIProvider();
+function makeProvider(): AIProvider {
+  switch (config.ai.provider) {
+    case 'anthropic':
+      return new AnthropicProvider();
+    case 'openai':
+      return new OpenAIProvider();
+    default:
+      return new MockProvider();
+  }
+}
+
+export const ai: AIProvider = makeProvider();
 
 export const aiProviderName = config.ai.provider;

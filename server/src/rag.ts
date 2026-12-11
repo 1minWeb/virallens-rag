@@ -1,4 +1,4 @@
-import { ai, aiProviderName } from './ai';
+import { ai } from './ai';
 import { chunkRepo, documentRepo, RetrievedChunk } from './repos';
 
 // Retrieval + grounding parameters (from the RAG review; tunable).
@@ -9,10 +9,13 @@ const FINAL_K = 6;
 // The mock provider's bag-of-words cosine lives on a lower scale than OpenAI's
 // dense embeddings, so it gets a lower floor (it's a dev/CI path, not answer-grade).
 // Tunable per provider via env for precision/recall sweeps.
-const ABS_FLOOR =
-  aiProviderName === 'mock'
-    ? parseFloat(process.env.MOCK_ABS_FLOOR ?? '0.12')
-    : parseFloat(process.env.ABS_FLOOR ?? '0.3');
+// Key off the EMBEDDING space, not the answer model: the Anthropic provider uses the mock
+// bag-of-words embedder (dim 512) unless an OpenAI key is present, and that lower-scale
+// cosine needs the lower floor regardless of which model writes the answer.
+const USES_MOCK_EMBEDDINGS = ai.embeddingDim === 512;
+const ABS_FLOOR = USES_MOCK_EMBEDDINGS
+  ? parseFloat(process.env.MOCK_ABS_FLOOR ?? '0.12')
+  : parseFloat(process.env.ABS_FLOOR ?? '0.3');
 const REL_FLOOR = 0.5; // drop chunks scoring < 0.5 * top cosine
 const RRF_K = 60;
 

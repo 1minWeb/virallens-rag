@@ -12,10 +12,15 @@ services:
       dockerfile: server/Dockerfile
     environment:
       - NODE_ENV=production
+      # Provider: openai (embeddings + chat), anthropic (real Claude answers; embeddings via
+      # OPENAI_API_KEY if also set, else deterministic mock), or mock (zero-key). Falls back
+      # to mock when the selected provider's key is absent.
       - AI_PROVIDER=${AI_PROVIDER:-openai}
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       - CHAT_MODEL=${CHAT_MODEL:-gpt-4o-mini}
       - EMBEDDING_MODEL=${EMBEDDING_MODEL:-text-embedding-3-small}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - ANTHROPIC_MODEL=${ANTHROPIC_MODEL:-claude-opus-4-8}
       # Unset by default → the server mints a random ephemeral secret (no publicly-known
       # key is ever valid). Set JWT_SECRET in a .env file to persist sessions across restarts.
       - JWT_SECRET=${JWT_SECRET:-}
