@@ -13,6 +13,7 @@ const config: Config = {
         elevated: 'rgb(var(--elevated) / <alpha-value>)',
         line: 'rgb(var(--line) / <alpha-value>)',
         mat: 'rgb(var(--mat) / <alpha-value>)',
+        signal: 'rgb(var(--signal) / <alpha-value>)',
         accent: {
           DEFAULT: 'rgb(var(--accent) / <alpha-value>)',
           2: 'rgb(var(--accent-2) / <alpha-value>)',

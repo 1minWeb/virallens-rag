@@ -4,11 +4,12 @@ import { useRef, useState } from 'react';
 import { Conversation, Doc } from '@/lib/api';
 import { useDialog } from '@/lib/useDialog';
 import { Icon } from './icons';
+import { LogoTile } from './Logo';
 
 export function DocumentRail({
   documents, uploading, activeDocId, onOpenDoc, onUpload, onDelete,
   conversations, activeConversationId, onNewChat, onOpenConversation, onRenameConversation, onDeleteConversation,
-  mobileOpen = false, onCloseMobile,
+  userEmail, onLogout, mobileOpen = false, onCloseMobile,
 }: {
   documents: Doc[];
   uploading: string | null;
@@ -22,9 +23,13 @@ export function DocumentRail({
   onOpenConversation: (id: string) => void;
   onRenameConversation: (id: string, title: string) => void;
   onDeleteConversation: (id: string) => void;
+  userEmail: string;
+  onLogout: () => void;
   mobileOpen?: boolean;
   onCloseMobile?: () => void;
 }) {
+  const initials = (userEmail[0] ?? 'u').toUpperCase();
+  const handle = userEmail.split('@')[0];
   const inputRef = useRef<HTMLInputElement>(null);
   const asideRef = useRef<HTMLElement>(null);
   // Focus-trap the drawer only while it's open as a mobile overlay.
@@ -48,7 +53,11 @@ export function DocumentRail({
       {/* mobile scrim */}
       <div onClick={onCloseMobile} className={`fixed inset-0 z-30 bg-black/40 backdrop-blur-sm transition-opacity md:hidden ${mobileOpen ? 'opacity-100' : 'pointer-events-none opacity-0'}`} />
       <aside ref={asideRef} aria-label="Documents and chats" className={`glass fixed inset-y-0 left-0 z-40 flex w-[280px] shrink-0 flex-col border-r border-line/8 transition-transform duration-300 md:static md:translate-x-0 md:shadow-none ${mobileOpen ? 'translate-x-0 shadow-lift' : '-translate-x-full'}`}>
-      <div className="flex items-center gap-1 p-3 pb-2">
+      <div className="flex items-center gap-2.5 px-3.5 pb-1 pt-3.5">
+        <LogoTile size={28} radius={9} />
+        <span className="font-display text-md font-bold leading-none tracking-tightest">Lens</span>
+      </div>
+      <div className="flex items-center gap-1 px-3 pb-2 pt-1">
         <TabBtn label="Documents" active={tab === 'docs'} onClick={() => setTab('docs')} count={active.length} />
         <TabBtn label="Chats" active={tab === 'chats'} onClick={() => setTab('chats')} count={conversations.length} />
         <button onClick={onCloseMobile} aria-label="Close menu" className="ml-0.5 rounded-lg p-2 text-muted hover:bg-line/6 hover:text-ink md:hidden"><Icon.X /></button>
@@ -153,6 +162,16 @@ export function DocumentRail({
         <p className="text-sm font-semibold text-ink">Drop PDFs or browse</p>
         <p className="mt-0.5 text-2xs text-muted">Up to 100MB each · re-upload to replace</p>
         <input ref={inputRef} type="file" accept="application/pdf" multiple className="hidden" onChange={(e) => pick(e.target.files)} />
+      </div>
+
+      {/* profile chip */}
+      <div className="flex items-center gap-2.5 border-t border-line/8 px-3 py-2.5">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-grad text-xs font-bold text-white shadow-accent-sm">{initials}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-13 font-semibold text-ink">{handle}</span>
+          <span className="block truncate text-2xs text-muted">{userEmail}</span>
+        </span>
+        <button onClick={onLogout} title="Sign out" aria-label="Sign out" className="shrink-0 rounded-lg p-1.5 text-muted transition hover:bg-line/6 hover:text-ink"><Icon.Logout /></button>
       </div>
       </aside>
     </>

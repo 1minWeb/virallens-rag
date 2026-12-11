@@ -4,77 +4,93 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ---------------------------------------------------------------- tokens */
+/* ===========================================================================
+   Lens design system — clean, polished product UI (Miakito-style):
+   airy light surfaces, soft hairline-bordered cards, muted grays, a refined
+   indigo/periwinkle accent, and soft colored status pills. Dark is a clean
+   dark variant of the same system.
+   ========================================================================== */
+
 :root {
-  --ink: 17 20 26;        /* near-black text */
-  --muted: 100 108 122;   /* secondary text */
-  --canvas: 247 247 245;  /* app background base */
-  --surface: 255 255 255; /* cards / panels */
+  --ink: 24 27 33;          /* #181B21 primary text */
+  --muted: 107 114 128;     /* #6B7280 secondary text */
+  --canvas: 247 248 250;    /* #F7F8FA app background */
+  --surface: 255 255 255;
   --elevated: 255 255 255;
-  --line: 18 20 28;       /* used at low alpha for hairlines */
-  --accent: 99 102 241;   /* indigo */
-  --accent-2: 139 92 246; /* violet */
+  --line: 20 26 38;         /* hairline (low alpha) */
+  --accent: 79 70 229;      /* #4F46E5 indigo-600 */
+  --accent-2: 99 102 241;   /* #6366F1 */
   --accent-soft: 238 240 255;
-  --accent-ink: 79 70 229;
-  --danger: 225 65 65;
+  --accent-ink: 67 56 202;  /* #4338CA */
+  --signal: 79 70 229;
+  --ok: 4 150 105;          /* #049669 success */
+  --ok-soft: 236 253 243;
+  --ok-ink: 5 122 85;
+  --danger: 220 70 70;
   --danger-soft: 254 242 242;
-  --warn: 217 119 6;
+  --warn: 198 104 20;
   --warn-soft: 255 247 237;
-  --warn-ink: 180 83 9;
-  --shadow: 20 22 40;
-  --elev-top: 255 255 255; /* inset top-highlight for card depth */
-  --elev-alpha: 0;         /* no inset highlight needed in light */
-  --mat: 235 235 232;      /* PDF reading mat — a step off canvas */
+  --warn-ink: 154 80 20;
+  --shadow: 17 24 39;
+  --elev-top: 255 255 255;
+  --elev-alpha: 0;
+  --mat: 235 237 240;
   color-scheme: light;
 }
 
 :root[data-theme='dark'],
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --ink: 232 234 238;
-    --muted: 148 156 170;
-    --canvas: 9 10 14;
-    --surface: 20 23 31;
-    --elevated: 28 31 41;
-    --line: 236 238 245;
-    --accent: 129 140 248;
-    --accent-2: 167 139 250;
-    --accent-soft: 44 42 72;
-    --accent-ink: 201 205 255;
+    --ink: 231 234 240;
+    --muted: 148 155 167;
+    --canvas: 14 16 20;      /* clean dark, not pure black */
+    --surface: 23 26 32;
+    --elevated: 30 34 42;
+    --line: 236 239 245;
+    --accent: 129 140 248;   /* indigo-400 — brighter on dark */
+    --accent-2: 165 180 252;
+    --accent-soft: 39 41 66;
+    --accent-ink: 199 205 255;
+    --signal: 129 140 248;
+    --ok: 52 211 153;
+    --ok-soft: 16 40 34;
+    --ok-ink: 110 231 183;
     --danger: 248 113 113;
-    --danger-soft: 40 22 24;
-    --warn: 251 191 36;
-    --warn-soft: 44 34 18;
-    --warn-ink: 252 211 77;
-    --surface: 22 25 34;
-    --elevated: 31 35 46;
+    --danger-soft: 42 20 22;
+    --warn: 245 165 36;
+    --warn-soft: 46 34 14;
+    --warn-ink: 250 191 90;
     --shadow: 0 0 0;
     --elev-top: 255 255 255;
-    --elev-alpha: 0.055;
-    --mat: 16 18 24;
+    --elev-alpha: 0.05;
+    --mat: 16 18 23;
     color-scheme: dark;
   }
 }
 :root[data-theme='dark'] {
-  --ink: 233 235 240;
-  --muted: 160 168 182;
-  --canvas: 9 10 14;
-  --surface: 22 25 34;
-  --elevated: 31 35 46;
-  --line: 236 238 245;
+  --ink: 231 234 240;
+  --muted: 150 157 169;
+  --canvas: 14 16 20;
+  --surface: 23 26 32;
+  --elevated: 30 34 42;
+  --line: 236 239 245;
   --accent: 129 140 248;
-  --accent-2: 167 139 250;
-  --accent-soft: 44 42 72;
-  --accent-ink: 201 205 255;
+  --accent-2: 165 180 252;
+  --accent-soft: 39 41 66;
+  --accent-ink: 199 205 255;
+  --signal: 129 140 248;
+  --ok: 52 211 153;
+  --ok-soft: 16 40 34;
+  --ok-ink: 110 231 183;
   --danger: 248 113 113;
-  --danger-soft: 40 22 24;
-  --warn: 251 191 36;
-  --warn-soft: 44 34 18;
-  --warn-ink: 252 211 77;
+  --danger-soft: 42 20 22;
+  --warn: 245 165 36;
+  --warn-soft: 46 34 14;
+  --warn-ink: 250 191 90;
   --shadow: 0 0 0;
   --elev-top: 255 255 255;
-  --elev-alpha: 0.055;
-  --mat: 16 18 24;
+  --elev-alpha: 0.05;
+  --mat: 16 18 23;
   color-scheme: dark;
 }
 
@@ -83,24 +99,19 @@ html, body, #__next { height: 100%; }
 body {
   @apply text-ink antialiased;
   background-color: rgb(var(--canvas));
-  /* Layered ambient background: two soft accent auras + a faint grain. */
-  background-image:
-    radial-gradient(60rem 40rem at 12% -8%, rgb(var(--accent) / 0.10), transparent 60%),
-    radial-gradient(50rem 36rem at 102% 108%, rgb(var(--accent-2) / 0.10), transparent 55%);
-  background-attachment: fixed;
   font-feature-settings: 'cv11', 'ss01';
 }
 
-::selection { background: rgb(var(--accent) / 0.22); }
+::selection { background: rgb(var(--accent) / 0.18); }
 
 /* ------------------------------------------------------------- scrollbar */
 *::-webkit-scrollbar { width: 10px; height: 10px; }
-*::-webkit-scrollbar-thumb { background: rgb(var(--line) / 0.16); border-radius: 9999px; border: 2px solid transparent; background-clip: padding-box; }
-*::-webkit-scrollbar-thumb:hover { background: rgb(var(--line) / 0.28); background-clip: padding-box; }
+*::-webkit-scrollbar-thumb { background: rgb(var(--line) / 0.14); border-radius: 9999px; border: 2px solid transparent; background-clip: padding-box; }
+*::-webkit-scrollbar-thumb:hover { background: rgb(var(--line) / 0.26); background-clip: padding-box; }
 
 /* --------------------------------------------------------- focus rings */
 :where(button, a, input, textarea, [tabindex]):focus-visible {
-  outline: 2px solid rgb(var(--accent) / 0.65);
+  outline: 2px solid rgb(var(--accent) / 0.6);
   outline-offset: 2px;
   border-radius: 8px;
 }
@@ -108,30 +119,36 @@ body {
 /* ------------------------------------------------------ component layer */
 @layer components {
   .glass {
-    background: rgb(var(--surface) / 0.72);
-    backdrop-filter: saturate(1.4) blur(14px);
-    -webkit-backdrop-filter: saturate(1.4) blur(14px);
+    background: rgb(var(--surface) / 0.82);
+    backdrop-filter: saturate(1.3) blur(12px);
+    -webkit-backdrop-filter: saturate(1.3) blur(12px);
     box-shadow: inset 0 1px 0 rgb(var(--elev-top) / var(--elev-alpha));
   }
   .hairline { border-color: rgb(var(--line) / 0.09); }
+  /* The Miakito card: white, soft hairline, gentle shadow, generous radius. */
   .card {
     background: rgb(var(--surface));
     border: 1px solid rgb(var(--line) / 0.09);
     box-shadow:
       0 1px 2px rgb(var(--shadow) / 0.04),
-      0 4px 14px rgb(var(--shadow) / 0.05),
+      0 2px 8px -2px rgb(var(--shadow) / 0.05),
       inset 0 1px 0 rgb(var(--elev-top) / var(--elev-alpha));
   }
   .btn-primary {
-    background-image: linear-gradient(135deg, rgb(var(--accent)), rgb(var(--accent-2)));
+    background: rgb(var(--accent));
     color: #fff;
-    box-shadow: 0 1px 2px rgb(var(--accent) / 0.4), 0 8px 20px -8px rgb(var(--accent) / 0.6);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgb(var(--accent) / 0.35), 0 6px 16px -8px rgb(var(--accent) / 0.55);
     transition: transform .14s cubic-bezier(.22,1,.36,1), box-shadow .14s, filter .14s;
   }
-  .btn-primary:hover { filter: brightness(1.06); box-shadow: 0 2px 4px rgb(var(--accent) / 0.45), 0 12px 26px -8px rgb(var(--accent) / 0.7); }
+  .btn-primary:hover { filter: brightness(1.07); box-shadow: 0 2px 4px rgb(var(--accent) / 0.4), 0 10px 22px -8px rgb(var(--accent) / 0.65); }
   .btn-primary:active { transform: translateY(1px) scale(0.99); }
-  .btn-primary:disabled { filter: grayscale(0.25); opacity: 0.55; box-shadow: none; }
-  .ring-focus { @apply focus-within:border-accent/60 focus-within:ring-4 focus-within:ring-accent/10; }
+  .btn-primary:disabled { filter: grayscale(0.25); opacity: 0.5; box-shadow: none; }
+  .ring-focus { @apply focus-within:border-accent/55 focus-within:ring-4 focus-within:ring-accent/10; }
+  /* Soft status pill (e.g. "Online", "+12.8%"). */
+  .pill { display: inline-flex; align-items: center; gap: 0.3rem; border-radius: 9999px; padding: 0.15rem 0.55rem; font-weight: 600; }
+  .pill-ok { background: rgb(var(--ok-soft)); color: rgb(var(--ok-ink)); }
+  .pill-accent { background: rgb(var(--accent-soft)); color: rgb(var(--accent-ink)); }
   /* skeleton shimmer */
   .shimmer { position: relative; overflow: hidden; background: rgb(var(--line) / 0.06); }
   .shimmer::after {
@@ -140,12 +157,12 @@ body {
     animation: shimmer 1.6s infinite;
   }
   .gradient-text {
-    background: linear-gradient(120deg, rgb(var(--accent)), rgb(var(--accent-2)));
+    background: linear-gradient(110deg, rgb(var(--accent)), rgb(var(--accent-2)));
     -webkit-background-clip: text; background-clip: text; color: transparent;
   }
 }
 
-/* --- PDF viewer: overlay the selectable text layer on the rendered canvas --- */
+/* --- PDF viewer: neutral reading mat; citation highlight --- */
 .pdf-page { background: #fff; line-height: 1; border-radius: 6px; overflow: hidden; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.06); }
 .pdf-page .textLayer { position: absolute; inset: 0; overflow: hidden; opacity: 1; }
 .pdf-page .textLayer .cite-hl {

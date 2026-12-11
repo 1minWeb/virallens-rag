@@ -23,17 +23,15 @@ const EXAMPLES = ['Summarize this document', 'What are the key dates or deadline
 const MAX_CHARS = 4000;
 
 export function ChatPanel({
-  messages, busy, hasDocs, userEmail, scopeLabel,
-  onSend, onStop, onLogout, onCitation, onFeedback, onOpenRail,
+  messages, busy, hasDocs, scopeLabel,
+  onSend, onStop, onCitation, onFeedback, onOpenRail,
 }: {
   messages: Message[];
   busy: boolean;
   hasDocs: boolean;
-  userEmail: string;
   scopeLabel: string;
   onSend: (q: string) => void;
   onStop: () => void;
-  onLogout: () => void;
   onCitation: (c: Citation) => void;
   onFeedback: (dbId: string, rating: 'up' | 'down', reason?: DownReason, comment?: string) => void;
   onOpenRail?: () => void;
@@ -72,8 +70,6 @@ export function ChatPanel({
         <div className="flex items-center gap-1 text-xs text-muted">
           <ModelSwitcher />
           <ThemeToggle />
-          <span className="mx-1 hidden max-w-[12rem] truncate sm:inline">{userEmail}</span>
-          <button onClick={onLogout} title="Sign out" className="rounded-lg p-2 transition hover:bg-line/6 hover:text-ink"><Icon.Logout /></button>
         </div>
       </header>
 

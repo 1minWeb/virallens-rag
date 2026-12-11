@@ -202,6 +202,8 @@ export default function Workspace() {
         documents={docs}
         uploading={uploading}
         activeDocId={activeDoc?.id ?? null}
+        userEmail={email}
+        onLogout={handleLogout}
         mobileOpen={railOpen}
         onCloseMobile={() => setRailOpen(false)}
         onOpenDoc={(d) => { setActiveDoc(d); setRailOpen(false); }}
@@ -228,11 +230,9 @@ export default function Workspace() {
         messages={messages}
         busy={busy}
         hasDocs={activeCount > 0}
-        userEmail={email}
         scopeLabel={scopeLabel}
         onSend={handleSend}
         onStop={handleStop}
-        onLogout={handleLogout}
         onCitation={handleCitation}
         onFeedback={handleFeedback}
         onOpenRail={() => setRailOpen(true)}
