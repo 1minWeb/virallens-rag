@@ -74,10 +74,23 @@ export function buildRetrievalQuery(question: string, history: ConversationTurn[
   return extra ? `${question} ${extra}` : question;
 }
 
+// A broad "summarize / what is this document about" request carries almost no retrievable
+// signal — under dense embeddings it sits far from any specific passage and would be
+// wrongly refused by the similarity floor. These are legitimately whole-document requests,
+// so we retrieve representative chunks and skip the ABS floor (we still refuse when there
+// are genuinely no sources, i.e. the user has no documents).
+const SUMMARY_RE =
+  /\b(summar(y|ise|ize|ies)|overview|tl;?dr|key (points|takeaways|ideas)|main (points|ideas|takeaways)|gist|high[-\s]?level|what('?s| is| are) (this|the|these) (document|doc|file|pdf|report|contract)s?\b.*\babout)\b/i;
+
+export function isBroadSummaryQuery(q: string): boolean {
+  return SUMMARY_RE.test(q);
+}
+
 /** Hybrid retrieve: vector + keyword, Reciprocal-Rank-Fusion, floor gate. */
 async function retrieve(
   userId: string,
   retrievalQuery: string,
+  broad = false,
 ): Promise<{ chunks: RetrievedChunk[]; relevant: boolean }> {
   const [qEmbRaw] = await ai.embed([retrievalQuery]);
   const qEmb = normalize(qEmbRaw);
@@ -87,7 +100,10 @@ async function retrieve(
 
   const cosineById = new Map(vector.map((c) => [c.id, c.score]));
   const topCosine = vector.length ? vector[0].score : 0;
-  if (topCosine < ABS_FLOOR) return { chunks: [], relevant: false };
+  // Floor gate — skipped for broad summary requests (the whole document is in scope), but
+  // only when sources actually exist; with no documents there is nothing to summarize.
+  if (!broad && topCosine < ABS_FLOOR) return { chunks: [], relevant: false };
+  if (broad && vector.length === 0 && keyword.length === 0) return { chunks: [], relevant: false };
 
   // RRF fusion for ordering.
   const fused = new Map<string, { chunk: RetrievedChunk; score: number }>();
@@ -146,7 +162,9 @@ export async function answerQuestion(
 ): Promise<Answer> {
   // Follow-up rewriting (AI-20): a short question retrieves on the conversation context.
   const retrievalQuery = buildRetrievalQuery(question, history);
-  const { chunks, relevant } = await retrieve(userId, retrievalQuery);
+  // Broad "summarize this document" requests are whole-document — bypass the similarity
+  // floor so a generic query isn't wrongly refused (still refuses with no documents).
+  const { chunks, relevant } = await retrieve(userId, retrievalQuery, isBroadSummaryQuery(question));
   if (!relevant) return { answered: false, answer: REFUSAL, citations: [] };
 
   const docs = documentRepo.listForUser(userId);
