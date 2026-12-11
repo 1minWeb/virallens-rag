@@ -126,9 +126,9 @@ export default function Workspace() {
 
     const controller = new AbortController();
     abortRef.current = controller;
-    try {
-      const res = await askStream(question, {
-        conversationId: activeConversationId,
+    const runStream = (convId: string | null) =>
+      askStream(question, {
+        conversationId: convId,
         signal: controller.signal,
         onMeta: ({ conversationId }) => {
           setActiveConversationId(conversationId);
@@ -138,6 +138,21 @@ export default function Workspace() {
           setMessages((m) => m.map((msg) => (msg.id === aid ? { ...msg, text: msg.text + tok } : msg)));
         },
       });
+    try {
+      let res;
+      try {
+        res = await runStream(activeConversationId);
+      } catch (err: any) {
+        // The active conversation was deleted or the server state reset → don't dead-end;
+        // transparently start a fresh conversation and retry once.
+        if (!controller.signal.aborted && /conversation not found/i.test(err?.message ?? '') && activeConversationId) {
+          setActiveConversationId(null);
+          setMessages((m) => m.map((msg) => (msg.id === aid ? { ...msg, text: '' } : msg)));
+          res = await runStream(null);
+        } else {
+          throw err;
+        }
+      }
       setMessages((m) =>
         m.map((msg) =>
           msg.id === aid ? { ...msg, streaming: false, answered: res.answered, citations: res.citations, dbId: res.messageId } : msg,
