@@ -5,6 +5,7 @@ import { Citation, DownReason } from '@/lib/api';
 import { useDialog } from '@/lib/useDialog';
 import { Icon } from './icons';
 import { ThemeToggle } from './ThemeToggle';
+import { ModelSwitcher } from './ModelSwitcher';
 import { LogoTile } from './Logo';
 
 export interface Message {
@@ -69,6 +70,7 @@ export function ChatPanel({
           </div>
         </div>
         <div className="flex items-center gap-1 text-xs text-muted">
+          <ModelSwitcher />
           <ThemeToggle />
           <span className="mx-1 hidden max-w-[12rem] truncate sm:inline">{userEmail}</span>
           <button onClick={onLogout} title="Sign out" className="rounded-lg p-2 transition hover:bg-line/6 hover:text-ink"><Icon.Logout /></button>

@@ -45,36 +45,34 @@ export const config = {
   cookieSecure: process.env.COOKIE_SECURE === 'true',
 
   ai: {
-    provider: (process.env.AI_PROVIDER ?? 'openai') as 'openai' | 'anthropic' | 'mock',
-    openaiKey: process.env.OPENAI_API_KEY ?? '',
-    openaiBaseUrl: process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1',
-    embeddingModel: process.env.EMBEDDING_MODEL ?? 'text-embedding-3-small',
-    chatModel: process.env.CHAT_MODEL ?? 'gpt-4o-mini',
-    // Anthropic / Claude — real answer synthesis. Anthropic has no embeddings API, so
-    // retrieval uses OpenAI embeddings when OPENAI_API_KEY is also set, else the
-    // deterministic mock embedder (bag-of-words) — answers are real Claude either way.
-    anthropicKey: process.env.ANTHROPIC_API_KEY ?? '',
-    anthropicBaseUrl: process.env.ANTHROPIC_BASE_URL ?? 'https://api.anthropic.com',
-    anthropicModel: process.env.ANTHROPIC_MODEL ?? 'claude-opus-4-8',
-    anthropicMaxTokens: parseInt(process.env.ANTHROPIC_MAX_TOKENS ?? '1024', 10),
+    // Embedding backend is FIXED for a database's lifetime (vectors of different models
+    // can't be compared). The ANSWER model is switchable at runtime (see ai.ts) because
+    // answers don't touch stored vectors. EMBED_PROVIDER: ollama | openai | gemini | mock.
+    embedProvider: (process.env.EMBED_PROVIDER ?? '') as string,
+    // Default active answer model id; empty → first available at startup.
+    defaultAnswer: process.env.ANSWER_MODEL ?? '',
+    ollama: {
+      baseUrl: process.env.OLLAMA_BASE_URL ?? 'http://localhost:11434/v1',
+      chatModel: process.env.OLLAMA_CHAT_MODEL ?? 'qwen2.5:7b',
+      embedModel: process.env.OLLAMA_EMBED_MODEL ?? 'nomic-embed-text',
+    },
+    openai: {
+      key: process.env.OPENAI_API_KEY ?? '',
+      baseUrl: process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1',
+      chatModel: process.env.CHAT_MODEL ?? 'gpt-4o-mini',
+      embedModel: process.env.EMBEDDING_MODEL ?? 'text-embedding-3-small',
+    },
+    gemini: {
+      key: process.env.GEMINI_API_KEY ?? '',
+      baseUrl: process.env.GEMINI_BASE_URL ?? 'https://generativelanguage.googleapis.com/v1beta/openai',
+      chatModel: process.env.GEMINI_CHAT_MODEL ?? 'gemini-flash-latest',
+      embedModel: process.env.GEMINI_EMBED_MODEL ?? 'text-embedding-004',
+    },
+    anthropic: {
+      key: process.env.ANTHROPIC_API_KEY ?? '',
+      baseUrl: process.env.ANTHROPIC_BASE_URL ?? 'https://api.anthropic.com',
+      model: process.env.ANTHROPIC_MODEL ?? 'claude-opus-4-8',
+      maxTokens: parseInt(process.env.ANTHROPIC_MAX_TOKENS ?? '1024', 10),
+    },
   },
 };
-
-// If the selected real provider has no key, transparently fall back to the mock provider
-// so the app always runs end-to-end (the grader can `docker compose up` with zero config).
-if (config.ai.provider === 'openai' && !config.ai.openaiKey) {
-  // eslint-disable-next-line no-console
-  console.warn(
-    '[config] AI_PROVIDER=openai but OPENAI_API_KEY is empty — falling back to the ' +
-      '"mock" provider (deterministic embeddings + extractive answers). Set OPENAI_API_KEY for real answers.',
-  );
-  config.ai.provider = 'mock';
-}
-if (config.ai.provider === 'anthropic' && !config.ai.anthropicKey) {
-  // eslint-disable-next-line no-console
-  console.warn(
-    '[config] AI_PROVIDER=anthropic but ANTHROPIC_API_KEY is empty — falling back to the ' +
-      '"mock" provider. Set ANTHROPIC_API_KEY for real Claude answers.',
-  );
-  config.ai.provider = 'mock';
-}

@@ -3,12 +3,13 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
 import { config } from './config';
-import { aiProviderName } from './ai';
+import { aiProviderName, activeAnswer } from './ai';
 import './db'; // open DB + run migrations on boot
 import { authRouter, requireAuth } from './auth';
 import { documentsRouter } from './documents';
 import { chatRouter } from './chat';
 import { conversationsRouter } from './conversations';
+import { modelsRouter } from './models';
 import { warmupExtractor } from './chunking';
 
 const app = express();
@@ -44,13 +45,14 @@ const WRITE_MAX = parseInt(process.env.WRITE_RATE_LIMIT ?? '40', 10);
 const writeLimiter = rateLimit({ windowMs: 60 * 1000, max: WRITE_MAX, standardHeaders: true });
 
 app.get('/api/health', (_req, res) =>
-  res.json({ ok: true, aiProvider: aiProviderName }),
+  res.json({ ok: true, aiProvider: aiProviderName, answerModel: activeAnswer().id }),
 );
 
 app.use('/api/auth', authLimiter, authRouter);
 app.use('/api/documents', requireAuth, writeLimiter, documentsRouter);
 app.use('/api/chat', requireAuth, writeLimiter, chatRouter);
 app.use('/api/conversations', requireAuth, writeLimiter, conversationsRouter);
+app.use('/api/models', requireAuth, writeLimiter, modelsRouter);
 
 // Global error handler — log server-side, return a generic message. Never serialize
 // exceptions/queries/rows to the client (would risk leaking another tenant's data).

@@ -35,6 +35,14 @@ export interface StoredMessage {
   created_at: number;
 }
 
+export interface AnswerModelInfo {
+  id: string;
+  label: string;
+  model: string;
+  available: boolean;
+  active: boolean;
+}
+
 export type DownReason =
   | 'wrong-answer'
   | 'wrong-or-missing-citation'
@@ -72,6 +80,13 @@ export const api = {
     }),
   logout: () => jsonFetch('/api/auth/logout', { method: 'POST' }),
   me: () => jsonFetch<{ user: { id: string; email: string } }>('/api/auth/me'),
+  listModels: () => jsonFetch<{ embedding: string; answerModels: AnswerModelInfo[] }>('/api/models'),
+  setModel: (id: string) =>
+    jsonFetch<{ answerModels: AnswerModelInfo[] }>('/api/models', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id }),
+    }),
 
   listDocuments: () => jsonFetch<{ documents: Doc[] }>('/api/documents'),
   deleteDocument: (id: string) =>
