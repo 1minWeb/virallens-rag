@@ -62,6 +62,11 @@ const config: Config = {
         // Signature brand moment: the aperture "focuses" into sharpness on load.
         'focus-in': { '0%': { opacity: '0', filter: 'blur(5px)', transform: 'scale(1.25)' }, '60%': { filter: 'blur(0)' }, '100%': { opacity: '1', filter: 'blur(0)', transform: 'scale(1)' } },
         'focus-ring': { '0%': { transform: 'scale(0.6)', opacity: '0.7' }, '100%': { transform: 'scale(1.9)', opacity: '0' } },
+        // Streaming + thinking states.
+        caret: { '0%,100%': { opacity: '1' }, '50%': { opacity: '0' } },
+        'think-dot': { '0%,70%,100%': { opacity: '0.2', transform: 'translateY(0)' }, '35%': { opacity: '1', transform: 'translateY(-2px)' } },
+        // The lens aperture "breathing" while it reasons — the signature loader motif.
+        iris: { '0%,100%': { transform: 'scale(1)', opacity: '1' }, '50%': { transform: 'scale(0.68)', opacity: '0.55' } },
       },
       animation: {
         'fade-up': 'fade-up 0.3s cubic-bezier(0.22,1,0.36,1)',
@@ -72,6 +77,9 @@ const config: Config = {
         'cite-flash': 'cite-flash 1.4s ease-out forwards',
         'focus-in': 'focus-in 0.6s cubic-bezier(0.22,1,0.36,1) both',
         'focus-ring': 'focus-ring 1.8s ease-out',
+        caret: 'caret 1.1s step-end infinite',
+        'think-dot': 'think-dot 1.3s ease-in-out infinite',
+        iris: 'iris 1.5s ease-in-out infinite',
       },
     },
   },

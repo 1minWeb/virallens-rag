@@ -6,7 +6,7 @@ import { useDialog } from '@/lib/useDialog';
 import { Icon } from './icons';
 import { ThemeToggle } from './ThemeToggle';
 import { ModelSwitcher } from './ModelSwitcher';
-import { LogoTile } from './Logo';
+import { LogoTile, LensGlyph } from './Logo';
 
 export interface Message {
   id: string;
@@ -81,9 +81,12 @@ export function ChatPanel({
         <div className="mx-auto max-w-2xl space-y-6">
           {messages.length === 0 && (
             <div className="mt-8 animate-fade-up text-center">
-              <div className="relative mx-auto mb-5 flex h-16 w-16 items-center justify-center">
+              <div className="group relative mx-auto mb-5 flex h-16 w-16 items-center justify-center">
                 <div className="absolute inset-0 animate-float rounded-2xl bg-accent-grad opacity-20 blur-xl" />
-                <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-accent-grad text-white shadow-lift"><Icon.Spark /></div>
+                <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-accent-grad text-white shadow-lift">
+                  <span aria-hidden className="absolute inset-0 rounded-2xl ring-2 ring-white/40 opacity-0 group-hover:animate-focus-ring" />
+                  <LensGlyph size={30} stroke={2} animated />
+                </div>
               </div>
               <h3 className="text-lg font-semibold tracking-tight">Ask anything about your documents</h3>
               <p className="mx-auto mt-2 max-w-sm text-13 leading-relaxed text-muted">
@@ -171,6 +174,10 @@ function Assistant({ m, onCitation, onFeedback }: {
 }) {
   const byRef = new Map((m.citations ?? []).map((c) => [c.ref, c]));
 
+  // Waiting on the model (validate-then-stream means a real pause before the first token,
+  // longer on hosted models) — show the branded thinking loader, not an empty bubble.
+  if (m.streaming && m.text.length === 0) return <ThinkingIndicator />;
+
   if (m.answered === false && !m.streaming) {
     return (
       <div className="flex animate-fade-up items-start gap-3">
@@ -188,7 +195,7 @@ function Assistant({ m, onCitation, onFeedback }: {
       <div className="min-w-0 flex-1">
         <div className="rounded-2xl rounded-tl-md border border-line/8 bg-surface px-4 py-3 text-base leading-relaxed text-ink/90 shadow-card">
           <AnswerText text={m.text} byRef={byRef} onCitation={onCitation} />
-          {m.streaming && <span className="ml-0.5 inline-block h-4 w-[2px] translate-y-0.5 animate-pulse rounded bg-accent align-middle" />}
+          {m.streaming && <span className="ml-0.5 inline-block h-[1.05em] w-[2px] translate-y-[0.15em] animate-caret rounded-full bg-accent align-middle" />}
         </div>
         {!m.streaming && (
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
@@ -208,6 +215,45 @@ function Assistant({ m, onCitation, onFeedback }: {
             {m.dbId && <FeedbackControls dbId={m.dbId} current={m.feedback} onFeedback={onFeedback} />}
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+const THINK_PHRASES = [
+  'Searching your documents',
+  'Reading the most relevant pages',
+  'Composing a grounded answer',
+  'Checking every citation',
+];
+
+// Branded loader: the Lens aperture "breathing" (iris pulse + focal ring) with a cycling
+// status line and stepped dots — on-brand (optical) and distinct from a generic spinner.
+function ThinkingIndicator() {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setI((v) => (v + 1) % THINK_PHRASES.length), 2000);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <div className="flex animate-fade-up items-start gap-3">
+      <span className="relative mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent-grad text-white shadow-accent-sm">
+        <span aria-hidden className="absolute inset-0 rounded-lg animate-pulse-ring" />
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M2.6 12C6 7.2 18 7.2 21.4 12C18 16.8 6 16.8 2.6 12Z" />
+          <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" className="animate-iris" style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />
+        </svg>
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="inline-flex items-center gap-2.5 rounded-2xl rounded-tl-md border border-line/8 bg-surface px-4 py-3 shadow-card">
+          <span key={i} className="animate-fade-up gradient-text text-sm font-medium">{THINK_PHRASES[i]}</span>
+          <span className="flex gap-1" aria-hidden>
+            <span className="h-1 w-1 rounded-full bg-accent animate-think-dot" />
+            <span className="h-1 w-1 rounded-full bg-accent animate-think-dot" style={{ animationDelay: '0.18s' }} />
+            <span className="h-1 w-1 rounded-full bg-accent animate-think-dot" style={{ animationDelay: '0.36s' }} />
+          </span>
+        </div>
+        <span role="status" aria-live="polite" className="sr-only">Generating an answer from your documents…</span>
       </div>
     </div>
   );
