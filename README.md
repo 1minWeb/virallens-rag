@@ -25,12 +25,20 @@ docker compose up --build
 ```
 
 That's it. With **no API key** it runs a deterministic *mock* AI provider, so the whole app
-works offline — upload, retrieve, cite, version, delete. For real answers, add a key:
+works offline — upload, retrieve, cite, version, delete. For **real answers**, pick any of
+these (all configured in `server/.env`, and the **answer model is switchable live from the
+chat header**):
 
-```bash
-echo "OPENAI_API_KEY=sk-..." > .env
-docker compose up --build
-```
+| Provider | Cost | Set in `server/.env` |
+|---|---|---|
+| **Ollama** (local, offline) | free | `EMBED_PROVIDER=ollama`, `ANSWER_MODEL=ollama` (run `ollama serve`; `ollama pull qwen2.5:7b nomic-embed-text`) |
+| **Google Gemini** | free tier | `GEMINI_API_KEY=…` |
+| **OpenAI** | paid | `OPENAI_API_KEY=sk-…` |
+| **Anthropic / Claude** | paid | `ANTHROPIC_API_KEY=sk-ant-…` |
+
+Embeddings are fixed for a database's lifetime (`EMBED_PROVIDER`); the **answer** model is
+chosen per request from the in-app switcher. See **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**
+for the full env reference, provider setup, and public-deployment guide.
 
 ### Option B — local dev (Node 20+)
 
@@ -60,14 +68,15 @@ Next.js (web)  ──/api proxy──▶  Express (server)  ──▶  SQLite (a
   library · viewer · chat         auth · ingest · RAG        users · documents · chunks(+embeddings) · FTS5
   (PDF.js, click-to-highlight)    conversations · feedback   conversations · messages · feedback
                                       │
-                                      └─▶ AI provider (OpenAI  |  mock)   embeddings + chat
+                                      └─▶ AI provider (Ollama | Gemini | OpenAI | Claude | mock)   embeddings + chat
 ```
 
-**Viewer.** The original PDF is stored on upload and rendered in-app with PDF.js (page
-nav, zoom, in-document search, selectable text). A citation carries its document + page +
-quote; clicking it opens that page and highlights the supporting passage — the answer and
-its proof sit side by side. (See ADR-0002 for the paged-render + base64-JSON file delivery
-choices.)
+**Viewer.** The original PDF is stored on upload and rendered in-app with PDF.js —
+**continuous (infinite) scroll** that is *virtualized* (each page is rendered only while near
+the viewport, so a 1,000-page file scrolls smoothly), plus zoom, in-document search, and
+selectable text. A citation carries its document + page + quote; clicking it scrolls to that
+page and highlights the supporting passage — the answer and its proof sit side by side. (See
+ADR-0002 for the virtualized-scroll + base64-JSON file delivery choices.)
 
 **Ingestion.** Upload → parse the PDF page by page (reconstructing line/row layout from text
 positions) → chunk *within each page* (~500 tokens, ~80 overlap, never crossing a page) →

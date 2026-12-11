@@ -8,7 +8,9 @@ import { config } from './config';
  */
 export interface AIProvider {
   readonly embeddingDim: number;
-  embed(texts: string[]): Promise<number[][]>;
+  // `kind` lets embedders that want asymmetric query/document encoding (e.g. nomic's
+  // search_query:/search_document: prefixes) do the right thing. Defaults to 'document'.
+  embed(texts: string[], kind?: 'query' | 'document'): Promise<number[][]>;
   answer(system: string, user: string, onToken: (t: string) => void): Promise<string>;
 }
 
@@ -29,6 +31,10 @@ async function openaiCompatAnswer(
     model,
     temperature: 0, // deterministic, grounded — no creative drift
     stream: true,
+    // Enforce valid JSON at the source (the system prompt asks for strict JSON). Stops
+    // smaller models emitting almost-valid JSON the parser can't trust. Harmlessly ignored
+    // by endpoints that don't support it.
+    response_format: { type: 'json_object' },
     messages: [
       { role: 'system', content: system },
       { role: 'user', content: user },
@@ -202,7 +208,15 @@ async function mockAnswer(_system: string, user: string, onToken: (t: string) =>
 // ---------------------------------------------------------------------------
 // Embedding backend — FIXED at startup.
 // ---------------------------------------------------------------------------
-type Embedder = { name: string; dim: number; embed(texts: string[]): Promise<number[][]> };
+type Kind = 'query' | 'document';
+type Embedder = { name: string; dim: number; embed(texts: string[], kind?: Kind): Promise<number[][]> };
+
+// nomic-embed-text is trained with asymmetric prefixes; without them, a question and the
+// passage that answers it land further apart and the similarity floor wrongly refuses.
+function nomicPrefix(texts: string[], kind: Kind): string[] {
+  const p = kind === 'query' ? 'search_query: ' : 'search_document: ';
+  return texts.map((t) => p + t);
+}
 
 function resolveEmbedProvider(): string {
   const p = config.ai.embedProvider;
@@ -216,8 +230,16 @@ function resolveEmbedProvider(): string {
 
 function buildEmbedder(): Embedder {
   switch (resolveEmbedProvider()) {
-    case 'ollama':
-      return { name: 'ollama', dim: 768, embed: (t) => openaiCompatEmbed(config.ai.ollama.baseUrl, 'ollama', config.ai.ollama.embedModel, t) };
+    case 'ollama': {
+      const m = config.ai.ollama.embedModel;
+      const isNomic = m.includes('nomic');
+      return {
+        name: 'ollama',
+        dim: 768,
+        embed: (t, kind = 'document') =>
+          openaiCompatEmbed(config.ai.ollama.baseUrl, 'ollama', m, isNomic ? nomicPrefix(t, kind) : t),
+      };
+    }
     case 'openai':
       return { name: 'openai', dim: 1536, embed: (t) => openaiCompatEmbed(config.ai.openai.baseUrl, config.ai.openai.key, config.ai.openai.embedModel, t) };
     case 'gemini':
@@ -307,7 +329,7 @@ export function activeAnswer(): { id: string; label: string } {
 
 export const ai: AIProvider = {
   embeddingDim: embedder.dim,
-  embed: (texts) => embedder.embed(texts),
+  embed: (texts, kind) => embedder.embed(texts, kind),
   answer: (system, user, onToken) => {
     const m = ANSWER_MODELS.find((x) => x.id === activeAnswerId)!;
     return m.answer(system, user, onToken);

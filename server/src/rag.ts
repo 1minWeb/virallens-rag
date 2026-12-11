@@ -1,4 +1,4 @@
-import { ai } from './ai';
+import { ai, activeAnswer } from './ai';
 import { chunkRepo, documentRepo, RetrievedChunk } from './repos';
 
 // Retrieval + grounding parameters (from the RAG review; tunable).
@@ -62,13 +62,25 @@ function contentWords(s: string): string[] {
  * ANSWER, which names the entities under discussion — before retrieval. The LLM still
  * answers the ORIGINAL question; only the retrieval query is augmented.
  */
+// Generic words that carry no retrieval signal and, worse, keyword-match unrelated chunks
+// (e.g. "month" matching a late-payment clause). Dropped from follow-up augmentation.
+const GENERIC = new Set(
+  'month months day days year years week weeks time one two three another other much many'.split(' '),
+);
+
 export function buildRetrievalQuery(question: string, history: ConversationTurn[]): string {
   const cw = contentWords(question);
   if (cw.length >= 4 || history.length === 0) return question;
-  const recent = [...history].reverse();
-  const prevUser = recent.find((m) => m.role === 'user');
-  const prevAnswer = recent.find((m) => m.role === 'assistant');
-  const extra = contentWords(`${prevAnswer?.content ?? ''} ${prevUser?.content ?? ''}`)
+  // Anchor on the WHOLE thread, not just the last turn, so a 3rd/4th elliptical follow-up
+  // ("and the other one?", "by how much?") doesn't lose the original entities. Fold in the
+  // first substantive user turn + every user turn + the most recent answer, drop generic
+  // time words, and dedup.
+  const firstUser = history.find((m) => m.role === 'user');
+  const lastAnswer = [...history].reverse().find((m) => m.role === 'assistant');
+  const userTurns = history.filter((m) => m.role === 'user').map((m) => m.content).join(' ');
+  const pool = `${firstUser?.content ?? ''} ${userTurns} ${lastAnswer?.content ?? ''}`;
+  const extra = Array.from(new Set(contentWords(pool)))
+    .filter((w) => !GENERIC.has(w))
     .slice(0, 40)
     .join(' ');
   return extra ? `${question} ${extra}` : question;
@@ -92,7 +104,7 @@ async function retrieve(
   retrievalQuery: string,
   broad = false,
 ): Promise<{ chunks: RetrievedChunk[]; relevant: boolean }> {
-  const [qEmbRaw] = await ai.embed([retrievalQuery]);
+  const [qEmbRaw] = await ai.embed([retrievalQuery], 'query');
   const qEmb = normalize(qEmbRaw);
 
   const vector = chunkRepo.searchVector(userId, qEmb, VECTOR_POOL);
@@ -135,6 +147,7 @@ HARD RULES:
 4. Do not combine facts across sources in a way the sources do not state.
 5. When reading tables, respect the row/column headers; do not misattribute a value to the wrong row or column.
 6. Quote numbers, dates, dollar amounts, and defined terms exactly as written.
+7. Do NOT rename or reinterpret a defined term (e.g. a "Term" is not a "renewal term"; a "list price" is not a "discount"). If the exact concept the question asks about is not named in the SOURCES, refuse rather than relabel a nearby one.
 
 OUTPUT FORMAT — return STRICT JSON only, no prose outside it:
 {
@@ -160,6 +173,12 @@ export async function answerQuestion(
   question: string,
   history: ConversationTurn[] = [],
 ): Promise<Answer> {
+  // A content-free question ("?", "   ") with no prior turn has nothing to retrieve on —
+  // don't let a contentless vector clear the floor and volunteer an unasked-for answer.
+  if (contentWords(question).length === 0 && history.length === 0) {
+    return { answered: false, answer: REFUSAL, citations: [] };
+  }
+  const isMock = activeAnswer().id === 'mock';
   // Follow-up rewriting (AI-20): a short question retrieves on the conversation context.
   const retrievalQuery = buildRetrievalQuery(question, history);
   // Broad "summarize this document" requests are whole-document — bypass the similarity
@@ -178,8 +197,18 @@ export async function answerQuestion(
     const json = raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1);
     parsed = JSON.parse(json);
   } catch {
-    // Non-JSON provider (e.g. mock extractive) → treat text as answer, cite [1].
-    parsed = { answer: raw.trim(), answered: true, citations: [{ ref: 1, quote: '' }] };
+    if (isMock) {
+      // Mock returns the top chunk verbatim (not JSON) — safe to show, cite source [1].
+      parsed = { answer: raw.trim(), answered: true, citations: [{ ref: 1, quote: '' }] };
+    } else {
+      // A real model emitted malformed JSON. NEVER dump the raw blob and NEVER fabricate a
+      // citation (that path leaked raw JSON as a "cited answer"). Recover only the answer
+      // field; with no citations the self-check below then refuses rather than leaking.
+      const mm = raw.match(/"answer"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+      if (!mm) return { answered: false, answer: REFUSAL, citations: [] };
+      const recovered = mm[1].replace(/\\n/g, ' ').replace(/\\"/g, '"').replace(/\s*\[\d+\]/g, '').trim();
+      parsed = { answer: recovered, answered: true, citations: [] };
+    }
   }
 
   if (parsed.answered === false || !parsed.answer || parsed.answer.trim() === REFUSAL) {
@@ -197,12 +226,15 @@ export async function answerQuestion(
     // A2: ref must point to a real source we provided.
     if (idx < 0 || idx >= chunks.length) continue;
     const chunk = chunks[idx];
-    // A3: the quoted snippet should actually appear in the cited chunk (loose match
-    // allows minor whitespace/truncation differences). Empty quote (mock) is allowed.
+    // A3: the quoted snippet must actually appear in the cited chunk (loose match allows
+    // minor whitespace/truncation). A real provider citing with NO verifiable quote is not
+    // trustworthy — require one; mock emits empty quotes by design (its text IS the chunk).
+    if (!isMock && !rc.quote) continue;
     if (rc.quote && !normText(chunk.text).includes(normText(rc.quote).slice(0, 120))) continue;
-    // Citation metadata is derived from OUR data, never the model's claims.
+    // Citation metadata is derived from OUR data, never the model's claims. Keep the source
+    // index as the ref so the inline [n] markers in the answer text still line up.
     citations.push({
-      ref: citations.length + 1,
+      ref: rc.ref,
       documentId: chunk.document_id,
       documentName: names.get(chunk.document_id) ?? 'Document',
       page: chunk.page,
